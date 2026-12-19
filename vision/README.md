@@ -12,6 +12,9 @@ might grow richer while becoming dependent on another region's infrastructure.
 The simulation should expose what changed and for whom, leaving the observer
 room to interpret the result.
 
+[What could surprise us?](foundations.md) describes the experience we want,
+the histories we hope to discover and what we might learn from them.
+
 ## How to use this folder
 
 These are working ideas. Revise or discard them as we learn. Start with the
