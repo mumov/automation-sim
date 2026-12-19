@@ -17,7 +17,7 @@ The dashboard and the AI agent use the same HTTP + WebSocket API on port 8080. F
 | `GET /api/state/regions/{region}` | pops, automation, labor (one entry per kind of work: demand, machines' and humans' jobs, capability, wage), industries (with discrete `buildings`, `under_construction`, `derelicts`, `repair_progress`, `unit_capacity`, `building_efficiency`, `maintenance_fill`, effective `capacity` (null for warehouses), `storage_per_building`, `storage` and `storage_kind`, jobs per kind of work, and `output_value` at this week's prices, also per good), prices, government, levers, and `trade`: exports, imports, balance, and per traded good its direction, quantity, value and share of the region's production or use (imports also with the surcharge), plus `storage` (commercial and household capacity and use) and `goods_stock` (as in `/api/state/goods`) |
 | `GET /api/state/trade` | every region's `trade` (as above) and `output` (what it makes, by industry and good, at this week's prices), for the world view |
 | `GET /api/state/pops?region=` | every pop (humans, and machines by role: `agentic_<pop>` / `robotic_<pop>` with the `role` work they do, agent roles with `machine.working_m` and `working_share`) in one record format, each with the `headcount_metric` that charts its size, plus `idle_robot_bodies_m` (capital, not a pop); human pops have `age_groups` (`children_m`, `working_age_m`, `retired_m`), `going_without` and `going_without_severe`, and worker pops a `households` field with `employed` and `jobless` (people, income per person, going without) |
-| `GET /api/state/investment[?region=]` | owners' investment plan this week ([spec owner-investment](../specs/owner-investment.md)): per region every option in funding order with return, hurdle, target, stock, wanted and funded spending; for the world the share of each region's wanted spending funded per option |
+| `GET /api/state/investment[?region=]` | owners' investment plan this week ([feature owner-investment](../features/owner-investment.md)): per region every option in funding order with return, hurdle, target, stock, wanted and funded spending; for the world the share of each region's wanted spending funded per option |
 | `GET /api/state/markets` | prices, supply, demand, and per good `storable`, `stock` and `stock_weeks` |
 | `GET /api/state/goods` | stocks of storable goods: world `storage` (commercial and household capacity, use and fill), `goods` (per good its commercial and household stock, target weeks, weeks of cover, spoilage and this week's `flows_week`; `robot_bodies` adds `robots`, active and idle), and `regions` with each region's storage and stocks |
 
@@ -31,7 +31,7 @@ The dashboard and the AI agent use the same HTTP + WebSocket API on port 8080. F
 | `GET /api/events?since=&limit=` | the event log |
 | `GET /api/briefing?since=` | what changed since a given week: meant for agents |
 | `GET /api/rules` | the model rules as plain text, generated from the data files |
-| `GET /api/report?resolution=` | the run report: everything about the game so far in one Markdown file (policy, lever changes, automatic checks, events, every indicator for every region, the model rules). `resolution` = `year` (default, about 300 KB for a full game), `quarter`, `month` or `week` (about 15 MB). See [spec run-report](../specs/run-report.md) |
+| `GET /api/report?resolution=` | the run report: everything about the game so far in one Markdown file (policy, lever changes, automatic checks, events, every indicator for every region, the model rules). `resolution` = `year` (default, about 300 KB for a full game), `quarter`, `month` or `week` (about 15 MB). See [feature run-report](../features/run-report.md) |
 | `GET /api/report.json?resolution=` | the same report as JSON |
 
 ## Actions
@@ -40,10 +40,10 @@ The dashboard and the AI agent use the same HTTP + WebSocket API on port 8080. F
 |---|---|---|
 | `GET /api/levers` | | current lever values, ranges and overrides; `income_tax` also has `tax_auto`, `tax_scale` and the `effective` rates actually charged, per region |
 | `POST /api/levers` | `{changes: [{lever, value, key?, region?}]}` | changes levers from next week; `value: null` removes a regional override |
-| `POST /api/tax_mode` | `{auto, region?}` | switches income tax between automatic (the government scales the rates to balance its budget) and manual (the rates you set are charged as they are), for one region or all; see [spec government](../specs/government.md) |
+| `POST /api/tax_mode` | `{auto, region?}` | switches income tax between automatic (the government scales the rates to balance its budget) and manual (the rates you set are charged as they are), for one region or all; see [feature government](../features/government.md) |
 | `GET /api/time` | | date, week, whether time is running, speed and the available speeds |
 | `POST /api/time` | `{action: pause\|resume\|speed\|advance, value}` | controls the clock |
-| `POST /api/new` | `{seed, scenario?}` | starts a new game (for everyone); `scenario` is a start-of-game scenario from `data/params.yaml` (`empire_builders`, `philanthropists`, `insatiable_owners`; none = default), see [spec owner-spending](../specs/owner-spending.md) |
+| `POST /api/new` | `{seed, scenario?}` | starts a new game (for everyone); `scenario` is a start-of-game scenario from `data/params.yaml` (`empire_builders`, `philanthropists`, `insatiable_owners`; none = default), see [feature owner-spending](../features/owner-spending.md) |
 | `GET /api/version` | | the code version this server runs: `commit`, `date`, `modified`, `label` and `started_at`, read when the server started |
 | `POST /api/restart` | | restarts the server process with the code now on disk and a new game from 2026 (for everyone; the game in memory is lost). 409 if uvicorn didn't start the server |
 

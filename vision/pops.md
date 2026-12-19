@@ -87,8 +87,8 @@ verdict on whether humanity gained or lost power would hide these differences.
 ## Starting from today's simulation
 
 Keep the existing regional worker occupations, owner group, age cohorts
-and machine roles. [Worker pops](../specs/worker-pops.md) and
-[population](../specs/population.md) describe their current rules.
+and machine roles. [Worker pops](../features/worker-pops.md) and
+[population](../features/population.md) describe their current rules.
 
 A worker keeps their occupation through unemployment and retirement.
 Retraining changes their occupation. In a future model, a change in work

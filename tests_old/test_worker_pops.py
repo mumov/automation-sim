@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/worker_pops.feature (pytest-bdd, spec worker-pops)."""
+"""Step definitions for tests/features/worker_pops.feature (pytest-bdd, feature worker-pops)."""
 import shutil
 from pathlib import Path
 

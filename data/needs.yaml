@@ -10,10 +10,10 @@ tiers:
     energy: 25
     clothing: 12
   everyday:
-    household_goods: 37      # includes electronics (spec consumer-goods)
+    household_goods: 37      # includes electronics (feature consumer-goods)
     services: 95
     compute: 6
-# Spec consumer-goods: above their needs, households first spend up to `multiple` x their needs
+# Feature consumer-goods: above their needs, households first spend up to `multiple` x their needs
 # basket on comfort (more and better ordinary things: eating out, travel, a bigger flat, gadgets),
 # then everything beyond on luxury. Ordinary goods are bought only up to needs + comfort.
 comfort:

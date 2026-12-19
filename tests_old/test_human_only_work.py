@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/human_only_work.feature (pytest-bdd, spec human-only-work)."""
+"""Step definitions for tests/features/human_only_work.feature (pytest-bdd, feature human-only-work)."""
 import copy
 
 import numpy as np

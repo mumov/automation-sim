@@ -1,6 +1,6 @@
 Feature: Consumer goods line up with the needs tiers
   Clothing is a basic need, household goods (electronics included) are everyday,
-  and the luxury tier buys luxury goods, services and housing (spec consumer-goods).
+  and the luxury tier buys luxury goods, services and housing (feature consumer-goods).
 
   Scenario: Electronics is gone and the luxury tier buys only luxury goods, services and housing
     Given the game configuration

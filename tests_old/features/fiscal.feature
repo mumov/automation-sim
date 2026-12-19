@@ -1,6 +1,6 @@
 Feature: Government financing and debt
   Verifies regional government budgets, debt limits, interest arrears,
-  reserve loans, and the budget API (spec government).
+  reserve loans, and the budget API (feature government).
 
   Scenario: Primary spending scales back under financing limits while accounts reconcile
     Given a new world with government financing enabled

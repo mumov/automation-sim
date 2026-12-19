@@ -4,7 +4,7 @@
 #   age_shares: share of people aged 0-19 / 20-64 / 65+ (rough 2024)
 #   birth_rate, death_rate: per 1,000 people a year (rough 2024)
 #   life_expectancy: years at birth (rough 2024)
-#   (spec population: people are born, age and die)
+#   (feature population: people are born, age and die)
 regions:
   - id: north_america
     name: North America

@@ -2,7 +2,7 @@ Feature: Discrete buildings, maintenance, derelicts, and tech efficiency
   Verifies that buildings are tracked as discrete operational complexes per
   region and type with construction progress, maintenance-first allocation,
   repairable derelicts, derelict decay, production-tech building efficiency,
-  and API/indicator reporting (spec buildings). Building counts and state are
+  and API/indicator reporting (feature buildings). Building counts and state are
   checked for every week of the baseline in the core simulation invariants.
 
   Scenario: 2026 calibration gives every region the buildings to make its local goods

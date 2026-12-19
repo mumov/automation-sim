@@ -3,7 +3,7 @@
 Can a specialist lose bargaining leverage before losing their job? Can
 savings or a stocked pantry change how much of a pay cut they accept?
 
-Today the [labour market](../specs/worker-pops.md) adjusts a regional wage
+Today the [labour market](../features/worker-pops.md) adjusts a regional wage
 for each kind of work from planned demand and willing supply. Machines take
 work first. A roster shares remaining hours equally. These are the starting
 conditions for exploring an alternative. No pricing rule has changed.
@@ -52,7 +52,7 @@ replacement cost from a rejection.
 
 ## First experiment
 
-The [negotiated wages draft](../specs/negotiated-wages.md) describes the
+The [negotiated wages draft](../features/negotiated-wages.md) describes the
 proposed replacement for rosters. A pop can open at the wage it believes
 attainable even with an empty pantry. After rejection the cost of waiting
 can change the speed of concessions. A pop can concede faster than

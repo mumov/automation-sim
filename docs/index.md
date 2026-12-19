@@ -57,9 +57,9 @@ Exact numbers, recipes, starting values, and curves rebuilt from `data/` on ever
 Connect a script or autonomous agent, run tests, and see [how the code is structured](dev/architecture.md).
 </div>
 <div class="wiki-card" markdown>
-<div class="wiki-card-head" markdown><span class="wiki-card-icon">📐</span> [Specs &amp; design](specs/index.md)</div>
+<div class="wiki-card-head" markdown><span class="wiki-card-icon">📐</span> [Features &amp; design](features/index.md)</div>
 
-Feature specs, [how to change the game](dev/specs-process.md), and the [decision log](design/decisions.md).
+Feature documents, [how to change the game](dev/features-process.md), and the [decision log](design/decisions.md).
 </div>
 </div>
 
@@ -67,7 +67,7 @@ Feature specs, [how to change the game](dev/specs-process.md), and the [decision
 
 - **The code and the data files in `data/` are the source of truth.** The *How the world works* pages explain them and the reasons behind them.
 - The **Reference** pages are generated from `data/` and the code each time the game is deployed. They can't go out of date.
-- The hand-written pages are kept in sync by the change process: every change in behaviour starts as a [spec](specs/index.md), and the same commit updates the code, the tests and this wiki. Tests check that every lever, indicator and API route is documented.
+- The hand-written pages are kept in sync by the change process: every change in behaviour starts as a [feature document](features/index.md), and the same commit updates the code, the tests and this wiki. Tests check that every lever, indicator and API route is documented.
 
 ## In the current version
 

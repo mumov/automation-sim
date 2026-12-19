@@ -1,7 +1,7 @@
 Feature: Wiki and documentation consistency
   The wiki stays in sync with the game's levers, indicators and API routes,
   and builds cleanly in strict mode: no broken links, no missing pages in the
-  navigation, and no pages (such as a new spec) left out of it.
+  navigation, and no pages (such as a new feature) left out of it.
 
   Scenario: Every lever is explained on the levers page
     Given the game configuration
@@ -18,6 +18,6 @@ Feature: Wiki and documentation consistency
     Then every API route appears on the developer API documentation page
 
   Scenario: The wiki builds cleanly in strict mode
-    Given the generated reference and spec wiki pages
+    Given the generated reference and feature wiki pages
     When mkdocs builds the wiki in strict mode
     Then the wiki build succeeds without errors

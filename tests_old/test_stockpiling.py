@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/stockpiling.feature (pytest-bdd, spec stockpiling)."""
+"""Step definitions for tests/features/stockpiling.feature (pytest-bdd, feature stockpiling)."""
 
 import numpy as np
 import pytest

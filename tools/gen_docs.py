@@ -1,7 +1,7 @@
-"""Generate the wiki's reference pages and spec pages.
+"""Generate the wiki's reference pages and feature pages.
 
 Writes docs/reference/*.md from the game's own data files and code, and copies
-specs/*.md (except _template.md) into docs/specs/. Both folders are build output (not in git):
+features/*.md (except _template.md) into docs/features/. Both folders are build output (not in git):
 run this before `mkdocs build`. ./deploy.sh does it on the Deck.
 
     .venv/bin/python tools/gen_docs.py
@@ -24,11 +24,11 @@ from sim import Config, World  # noqa: E402
 
 DOCS = ROOT / "docs"
 REF = DOCS / "reference"
-SPECS_OUT = DOCS / "specs"
-SPECS_IN = ROOT / "specs"
+FEATURES_OUT = DOCS / "features"
+FEATURES_IN = ROOT / "features"
 ASSETS_OUT = DOCS / "assets" / "generated"
 WEB_DIR = ROOT / "web"
-FEATURES_IN = ROOT / "tests" / "features"
+GHERKIN_IN = ROOT / "tests" / "features"
 METRICS_FILE = ROOT / "data" / "metrics.yaml"
 
 # Visual symbols and colors aligned with web/app.js
@@ -353,7 +353,7 @@ def page_regions(cfg: Config) -> str:
            table(["Region", "id", "Population (m)", "Owners"] + [f"Share: {label(n)}" for n in cfg.worker_pops]
                  + ["Participation", "Unemployed 2026"] + [f"Wage: {label(w)}" for w in cfg.works]
                  + ["Living standard", "Agents (m)", "Robots (m)"], rows),
-           "\n## Worker pops\n\nEach worker pop sells one kind of work ([spec worker-pops](../specs/worker-pops.md)). "
+           "\n## Worker pops\n\nEach worker pop sells one kind of work ([feature worker-pops](../features/worker-pops.md)). "
            "Mental work can be done by agents from any region, physical work by robots in the region. "
            "Difficulty scales the midpoint of the machines' capability curve; entry rate is the share a week of other "
            "pops' jobless who can retrain into the pop.\n\n",
@@ -441,10 +441,10 @@ def page_api() -> str:
             table(["Method", "Path", "Notes"], rows))
 
 
-def feature_files() -> list[Path]:
-    if not FEATURES_IN.exists():
+def gherkin_files() -> list[Path]:
+    if not GHERKIN_IN.exists():
         return []
-    return sorted(FEATURES_IN.glob("*.feature"))
+    return sorted(GHERKIN_IN.glob("*.feature"))
 
 
 def page_scenarios() -> str:
@@ -452,7 +452,7 @@ def page_scenarios() -> str:
            NOTE.format(src="`tests/features/*.feature`"),
            "Human-readable behavioral tests written in Gherkin and run directly by `pytest` "
            "(via `pytest-bdd`). See [Running, testing, deploying](../dev/running.md#tests).\n\n"]
-    for p in feature_files():
+    for p in gherkin_files():
         lines = p.read_text().splitlines()
         title = p.stem.replace("_", " ").capitalize()
         desc: list[str] = []
@@ -522,12 +522,12 @@ def page_ref_index() -> str:
             "reads, so they are always current.\n\n" + "".join(grid))
 
 
-# ---------------------------------------------------------------- specs
-def spec_files() -> list[Path]:
-    return sorted(p for p in SPECS_IN.glob("*.md") if not p.name.startswith("_"))
+# ---------------------------------------------------------------- features
+def feature_files() -> list[Path]:
+    return sorted(p for p in FEATURES_IN.glob("*.md") if not p.name.startswith("_"))
 
 
-def spec_meta(p: Path) -> tuple[str, str, str]:
+def feature_meta(p: Path) -> tuple[str, str, str]:
     text = p.read_text()
     title = text.splitlines()[0].lstrip("# ").strip()
     status = re.search(r"\*\*Status:\*\*\s*(.+)", text)
@@ -535,20 +535,20 @@ def spec_meta(p: Path) -> tuple[str, str, str]:
     return title, status.group(1).strip() if status else "?", date.group(1).strip() if date else ""
 
 
-def gen_specs():
-    if SPECS_OUT.exists():
-        shutil.rmtree(SPECS_OUT)
-    SPECS_OUT.mkdir(parents=True)
+def gen_features():
+    if FEATURES_OUT.exists():
+        shutil.rmtree(FEATURES_OUT)
+    FEATURES_OUT.mkdir(parents=True)
     rows = []
-    for p in spec_files():
-        shutil.copy(p, SPECS_OUT / p.name)
-        title, status, date = spec_meta(p)
+    for p in feature_files():
+        shutil.copy(p, FEATURES_OUT / p.name)
+        title, status, date = feature_meta(p)
         rows.append([f"[{title}]({p.name})", status, date])
-    (SPECS_OUT / "index.md").write_text(
-        "# Specs\n\n" + NOTE.format(src="`specs/`") +
-        "One spec per feature, kept up to date as the feature changes (see [Changing the game](../dev/specs-process.md)); "
-        "git holds their history. Work from before the specs is summarised in the [decision log](../design/decisions.md).\n\n" +
-        table(["Spec", "Status", "Date"], rows))
+    (FEATURES_OUT / "index.md").write_text(
+        "# Features\n\n" + NOTE.format(src="`features/`") +
+        "One document per feature, kept up to date as the feature changes (see [Changing the game](../dev/features-process.md)); "
+        "git holds their history. Work from before the feature documents is summarised in the [decision log](../design/decisions.md).\n\n" +
+        table(["Feature", "Status", "Date"], rows))
 
 
 # ---------------------------------------------------------------- main
@@ -572,8 +572,8 @@ def main(cfg: Config | None = None, names: list[str] | None = None):
     write("events.md", page_events(cfg))
     write("api.md", page_api())
     write("scenarios.md", page_scenarios())
-    gen_specs()
-    print(f"Wrote {len(list(REF.glob('*.md')))} reference pages and {len(spec_files())} spec pages.")
+    gen_features()
+    print(f"Wrote {len(list(REF.glob('*.md')))} reference pages and {len(feature_files())} feature pages.")
 
 
 if __name__ == "__main__":

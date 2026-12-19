@@ -1,7 +1,7 @@
 Feature: Run reports and automatic checks
   Verifies run report Markdown and JSON generation, indicator completeness,
   yearly size limits, sampling resolutions, and automatic health checks
-  (spec run-report).
+  (feature run-report).
 
   Scenario: Reports build cleanly before and after the first simulated week
     Given a new world starting in 2026

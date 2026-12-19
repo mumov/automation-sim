@@ -1,5 +1,5 @@
 site_name: Automation Sim wiki
-site_description: How the game works, generated from the design pages, the specs and the game's own data.
+site_description: How the game works, generated from the design pages, the features and the game's own data.
 docs_dir: docs
 site_dir: site
 use_directory_urls: true
@@ -8,7 +8,7 @@ validation:
   anchors: warn          # a link to a missing #section fails the strict build too
   nav:
     not_found: warn      # a nav entry for a page that doesn't exist fails the strict build
-    omitted_files: warn  # so does a page left out of the nav (e.g. a new spec)
+    omitted_files: warn  # so does a page left out of the nav (e.g. a new feature)
 
 theme:
   name: material
@@ -71,29 +71,29 @@ nav:
       - API: dev/api.md
       - Running, testing, deploying: dev/running.md
       - Testing philosophy: dev/testing-philosophy.md
-      - Changing the game (specs): dev/specs-process.md
+      - Changing the game (features): dev/features-process.md
   - Design history:
       - Milestones: design/milestones.md
       - Baseline run: design/baseline.md
       - Known issues: design/known-issues.md
       - Open questions: design/open-questions.md
       - Decision log: design/decisions.md
-  - Specs:
-      - specs/index.md
-      - "Buildings and production": specs/buildings.md
-      - "Consumer goods and luxury": specs/consumer-goods.md
-      - "Fundamental invariants and accounting": specs/fundamental-invariants-and-accounting.md
-      - "Government": specs/government.md
-      - "Human-only work": specs/human-only-work.md
-      - "Industry and trade view": specs/industry-and-trade-view.md
-      - "Labor and worker pops": specs/worker-pops.md
-      - "Negotiated wages and underemployment": specs/negotiated-wages.md
-      - "Owner investment": specs/owner-investment.md
-      - "Owner spending, saving and giving": specs/owner-spending.md
-      - "Population and hardship": specs/population.md
-      - "Research": specs/research.md
-      - "Run report": specs/run-report.md
-      - "Stockpiling and warehouses": specs/stockpiling.md
+  - Features:
+      - features/index.md
+      - "Buildings and production": features/buildings.md
+      - "Consumer goods and luxury": features/consumer-goods.md
+      - "Fundamental invariants and accounting": features/fundamental-invariants-and-accounting.md
+      - "Government": features/government.md
+      - "Human-only work": features/human-only-work.md
+      - "Industry and trade view": features/industry-and-trade-view.md
+      - "Labor and worker pops": features/worker-pops.md
+      - "Negotiated wages and underemployment": features/negotiated-wages.md
+      - "Owner investment": features/owner-investment.md
+      - "Owner spending, saving and giving": features/owner-spending.md
+      - "Population and hardship": features/population.md
+      - "Research": features/research.md
+      - "Run report": features/run-report.md
+      - "Stockpiling and warehouses": features/stockpiling.md
   - Reference (generated):
       - reference/index.md
       - Levers: reference/levers.md

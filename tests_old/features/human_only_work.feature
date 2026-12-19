@@ -1,6 +1,6 @@
 Feature: Human-only work
   Service workers and artisans sell work machines can do only partly or not at all
-  (spec human-only-work).
+  (feature human-only-work).
 
   Scenario: Service and craft work start with the 2026 work that moved to them
     Given a new world starting in 2026

@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/buildings.feature (pytest-bdd, spec buildings)."""
+"""Step definitions for tests/features/buildings.feature (pytest-bdd, feature buildings)."""
 import copy
 
 import numpy as np

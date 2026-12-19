@@ -54,7 +54,7 @@ def server_api_routes(ctx):
     ctx["routes"] = gen_docs.api_routes()
 
 
-@given("the generated reference and spec wiki pages")
+@given("the generated reference and feature wiki pages")
 def generated_wiki_pages(cfg, metric_names, ctx):
     mkdocs = shutil.which("mkdocs", path=str(Path(sys.executable).parent)) or shutil.which("mkdocs")
     if mkdocs is None:

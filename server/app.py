@@ -95,7 +95,7 @@ async def trade():
 
 @app.get("/api/state/investment")
 async def investment(region: str | None = None):
-    """Owners' investment plan this week (spec owner-investment): per region, every option in funding
+    """Owners' investment plan this week (feature owner-investment): per region, every option in funding
     order with its return, hurdle, target, stock and wanted vs. funded spending; for the world, the
     share of each region's wanted spending that was funded."""
     return views.investment(game.world, _region(region))
@@ -146,7 +146,7 @@ async def briefing(since: int | None = None):
     return views.briefing(game.world, since)
 
 
-# ------------------------------------------------------------------ run report (spec run-report)
+# ------------------------------------------------------------------ run report (feature run-report)
 def _report(resolution: str):
     if resolution not in report.RESOLUTIONS:
         raise HTTPException(400, f"resolution must be one of {', '.join(report.RESOLUTIONS)}")
@@ -229,7 +229,7 @@ async def time_action(body: TimeAction):
 # ------------------------------------------------------------------ sessions
 class NewGame(BaseModel):
     seed: int = 1
-    scenario: str | None = None     # spec owner-spending: a key of params.yaml `scenarios`, or none for the default
+    scenario: str | None = None     # feature owner-spending: a key of params.yaml `scenarios`, or none for the default
 
 
 @app.post("/api/new")

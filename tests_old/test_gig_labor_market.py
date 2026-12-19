@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/gig_labor_market.feature (pytest-bdd, spec worker-pops)."""
+"""Step definitions for tests/features/gig_labor_market.feature (pytest-bdd, feature worker-pops)."""
 import copy
 
 import numpy as np

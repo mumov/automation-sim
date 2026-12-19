@@ -40,7 +40,7 @@ metrics:
     world: sum
   robots_unhoused:
     group: Machines
-    description: Robots without commercial storage (every robot body takes storage, in service or idle); they wear out at robots.unhoused_wear a week (spec stockpiling).
+    description: Robots without commercial storage (every robot body takes storage, in service or idle); they wear out at robots.unhoused_wear a week (feature stockpiling).
     unit: millions
     world: sum
   machines.*:
@@ -92,37 +92,37 @@ metrics:
     world: sum
   unemployed:
     group: People and jobs
-    description: People in worker pops without work (including dependents) — everyone off a roster plus the idle roster time counted in full-time people (spec worker-pops).
+    description: People in worker pops without work (including dependents) — everyone off a roster plus the idle roster time counted in full-time people (feature worker-pops).
     unit: millions of people
     world: sum
   unemployment_rate:
     group: People and jobs
-    description: Share of worker-pop people without work — off a roster, or idle roster time counted in full-time people (spec worker-pops).
+    description: Share of worker-pop people without work — off a roster, or idle roster time counted in full-time people (feature worker-pops).
     unit: share
     world: total without work / total
   employment_rate.*:
     group: People and jobs
-    description: Share of the pop's people on a roster (taking hours when there is work; spec worker-pops).
+    description: Share of the pop's people on a roster (taking hours when there is work; feature worker-pops).
     unit: share
     world: total employed / total
   underemployment.*:
     group: People and jobs
-    description: Share of the roster's working time that was idle this week. The unemployment benefit pays for it (spec worker-pops).
+    description: Share of the roster's working time that was idle this week. The unemployment benefit pays for it (feature worker-pops).
     unit: share
     world: total idle time / total working time on the rosters
   quits.*:
     group: People and jobs
-    description: People whose household quit its roster this week (including dependents), because the unemployment benefit pays more than a full week's wage after tax (spec worker-pops).
+    description: People whose household quit its roster this week (including dependents), because the unemployment benefit pays more than a full week's wage after tax (feature worker-pops).
     unit: millions of people / week
     world: sum
   rejoins.*:
     group: People and jobs
-    description: People whose household rejoined the pop's roster this week (including dependents), because a full week's wage after tax beats the benefit (spec worker-pops).
+    description: People whose household rejoined the pop's roster this week (including dependents), because a full week's wage after tax beats the benefit (feature worker-pops).
     unit: millions of people / week
     world: sum
   retrains.*:
     group: People and jobs
-    description: People who retrained into the pop this week (including dependents), from pops where they earned less (spec worker-pops).
+    description: People who retrained into the pop this week (including dependents), from pops where they earned less (feature worker-pops).
     unit: millions of people / week
     world: sum
 
@@ -184,7 +184,7 @@ metrics:
     world: total / total
   owner_spending:
     group: Output and income
-    description: "What owners spend on consumption this week (spec owner-spending): their 2026 spending, growing with their real income per owner to the power owner_luxury_eta (0.7), never more than their income."
+    description: "What owners spend on consumption this week (feature owner-spending): their 2026 spending, growing with their real income per owner to the power owner_luxury_eta (0.7), never more than their income."
     unit: bn credits / week
     world: sum
   owner_cash:
@@ -194,7 +194,7 @@ metrics:
     world: sum
   owner_cash_to_gdp:
     group: Output and income
-    description: Owners' idle cash in weeks of GDP, the headline measure of the demand gap (spec owner-spending).
+    description: Owners' idle cash in weeks of GDP, the headline measure of the demand gap (feature owner-spending).
     unit: weeks of GDP
     world: total / total
   owner_surplus:
@@ -204,7 +204,7 @@ metrics:
     world: sum
   philanthropy:
     group: Output and income
-    description: "Owners' gifts this week: owner_giving_share (10%) of their surplus, paid like basic income to working-age people in their region (spec owner-spending)."
+    description: "Owners' gifts this week: owner_giving_share (10%) of their surplus, paid like basic income to working-age people in their region (feature owner-spending)."
     unit: bn credits / week
     world: sum
   gini:
@@ -213,7 +213,7 @@ metrics:
     unit: 0–1
     world: computed over all regions' pops together
 
-  # --- trade (spec industry-and-trade-view)
+  # --- trade (feature industry-and-trade-view)
   exports:
     group: Trade
     description: Value of the region's net exports, at world prices. For each of the ten goods traded on the world market, what the region sells to it minus what it receives from it, where that is positive. Only net trade is known (a region either exports or imports each good).
@@ -231,10 +231,10 @@ metrics:
     world: sum (zero)
   net_exports.*:
     group: Trade
-    description: The region's net trade in one good traded on the world market, in quantity. Positive when it exports the good, negative when it imports it. Includes stock its owners sell to the world and restocking they import (spec stockpiling).
+    description: The region's net trade in one good traded on the world market, in quantity. Positive when it exports the good, negative when it imports it. Includes stock its owners sell to the world and restocking they import (feature stockpiling).
     unit: bn units / week
     world: sum (zero)
-  # --- people (spec population)
+  # --- people (feature population)
   population:
     group: People
     description: Number of people, all pops and ages. Changes with births and deaths (no migration).
@@ -282,12 +282,12 @@ metrics:
     world: sum
   hardship_deaths_total:
     group: People
-    description: Deaths from hardship since the start of 2026, added up week by week (spec population). Unemployment and the going-without shares count only the people still alive, so they can look better after many deaths.
+    description: Deaths from hardship since the start of 2026, added up week by week (feature population). Unemployment and the going-without shares count only the people still alive, so they can look better after many deaths.
     unit: million people
     world: sum
   hardship_deaths_share:
     group: People
-    description: Deaths from hardship since the start of 2026 as a share of the region's 2026 population (spec population).
+    description: Deaths from hardship since the start of 2026 as a share of the region's 2026 population (feature population).
     unit: share
     world: world total over the world's 2026 population
   life_expectancy:
@@ -545,7 +545,7 @@ metrics:
     world: total / total
   research_units:
     group: Technology and capital
-    description: Research done this week (work and compute bought, at 2026 prices), against the region's own 2026 research. Above 1, more research than in 2026, e.g. because agents make research work cheaper (spec researchers).
+    description: Research done this week (work and compute bought, at 2026 prices), against the region's own 2026 research. Above 1, more research than in 2026, e.g. because agents make research work cheaper (feature researchers).
     unit: ratio
     world: total / total
   research_split.*:
@@ -565,17 +565,17 @@ metrics:
     world: sum
   buildings.*:
     group: Technology and capital
-    description: Operational building complexes of this type in the region (spec buildings).
+    description: Operational building complexes of this type in the region (feature buildings).
     unit: buildings
     world: sum
   target.*:
     group: Technology and capital
-    description: "Owners' target stock (spec owner-investment): for a building type, the buildings its demand needs (as full as in 2026, plus expected growth); target.robots, the robots that could be deployed profitably at planned work. Owners close part of the gap to it each week, best return first."
+    description: "Owners' target stock (feature owner-investment): for a building type, the buildings its demand needs (as full as in 2026, plus expected growth); target.robots, the robots that could be deployed profitably at planned work. Owners close part of the gap to it each week, best return first."
     unit: buildings (robots in millions)
     world: sum
   invest_use.*:
     group: Technology and capital
-    description: "Where owners' investment money went this week (spec owner-investment): rd = research, maintenance = upkeep of operational buildings, buildings = new and repaired buildings, robots = robot bodies, unspent = money no gap with a good enough return needed, kept as cash."
+    description: "Where owners' investment money went this week (feature owner-investment): rd = research, maintenance = upkeep of operational buildings, buildings = new and repaired buildings, robots = robot bodies, unspent = money no gap with a good enough return needed, kept as cash."
     unit: bn credits / week
     world: sum
   buildings_derelict.*:
@@ -588,7 +588,7 @@ metrics:
     description: Fractional construction progress toward the next building complex of this type.
     unit: buildings
     world: sum
-  # --- stocks (spec stockpiling)
+  # --- stocks (feature stockpiling)
   stock_comm.*:
     group: Stocks
     description: Owners' commercial stock of a storable good, held in warehouses and on-site storage. stock_comm.robot_bodies is the region's idle robot bodies (switched off, in units of robot_bodies at this week's body cost).

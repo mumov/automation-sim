@@ -9,7 +9,7 @@ Every kind of work in the model could eventually be done entirely by machines, s
 ## How it works
 
 ### Model
-1. **Machine capability per machine pop.** Machines are already shown as one pop per worker pop they stand in for (`agentic_<pop>`, `robotic_<pop>`, spec [worker-pops](worker-pops.md)). The ceiling of their capability curve can now be set per pop in `data/tech.yaml`:
+1. **Machine capability per machine pop.** Machines are already shown as one pop per worker pop they stand in for (`agentic_<pop>`, `robotic_<pop>`, feature [worker-pops](worker-pops.md)). The ceiling of their capability curve can now be set per pop in `data/tech.yaml`:
    ```yaml
    robots:
      phi_max: 1.0              # default for physical work
@@ -19,14 +19,14 @@ Every kind of work in the model could eventually be done entirely by machines, s
    ```
    `phi_w[r, j] = phi_max_by_pop[j] / phi_max × logistic(...)` for the machine type of pop `j`; pops not listed use `phi_max`. Agents get the same optional map. Machines take at most `phi_w × demand` of each work, as today, so the rest is always done by people.
 2. **Service workers** (`service_workers`, sell `service_work`, `kind: physical`). Everyone who serves customers in health care and services: nurses, carers, shop and hospitality staff, and for now also doctors, teachers and lawyers. Robots can do up to 80% of it, on the robot timeline.
-   - Recipes: **medical centre** `knowledge_work 0.05, manual_work 0.05, service_work 0.45`; **service hub** `knowledge_work 0.05, manual_work 0.05, service_work 0.50` (labour totals unchanged; knowledge work is administration, manual work is janitors and repairs). Non-labour inputs as in spec [consumer-goods](consumer-goods.md).
+   - Recipes: **medical centre** `knowledge_work 0.05, manual_work 0.05, service_work 0.45`; **service hub** `knowledge_work 0.05, manual_work 0.05, service_work 0.50` (labour totals unchanged; knowledge work is administration, manual work is janitors and repairs). Non-labour inputs as in feature [consumer-goods](consumer-goods.md).
 3. **Artisans** (`artisans`, sell `artisan_work`, `kind: physical`, robots `phi_max` 0). Craft work in luxury goods: `artisan_work 0.35` of the luxury goods recipe (replacing the stand-in manual work).
 4. **2026 sizes and wages** (`data/pops.yaml`), derived per region from today's pops so the 2026 economy barely moves:
    - **Service workers:** the part of each region's knowledge and manual workers whose work moves into `service_work` (59–66% of knowledge work and 27–32% of manual work, by region). Their `output_per_worker` is the cost-preserving blend of the wages they bring. Knowledge and manual workers' shares shrink by what moved. Service workers are then 29–43% of non-owner people (North America 43%), and 28% of them come from knowledge workers worldwide.
    - **Artisans:** 2026 luxury goods demand × 0.35 ÷ the manual wage, taken out of manual workers: 0.4–4.7% of non-owner people (North America 1.7%, Europe 4.7%, where luxury production concentrates). Wage = manual workers' `output_per_worker` (craft workers earn about what skilled manual workers earn); it rises with scarcity from there.
    - The derivation is a one-off script, `tools/derive_human_only_pops.py`, run against the data before the split; its output is copied into `data/pops.yaml` and the shares are data afterwards.
 5. **Retraining:** both pops enter at the white-collar rate, `retrain_in: 0.003`. They grow through the existing switching rule as machines take other work and their wages hold up.
-6. Every new pop gets entries in `households.savings`, `income_tax` and `needs.class_multiplier` (spec worker-pops requires them): service workers get the headcount blend of the pops they come from (savings 0.05, income tax 0.17), artisans those of manual workers (0.04, 0.15); class multiplier 1.
+6. Every new pop gets entries in `households.savings`, `income_tax` and `needs.class_multiplier` (feature worker-pops requires them): service workers get the headcount blend of the pops they come from (savings 0.05, income tax 0.17), artisans those of manual workers (0.04, 0.15); class multiplier 1.
 
 ### Data / parameters
 - `data/tech.yaml`: `phi_max_by_pop` for robots (and optionally agents).

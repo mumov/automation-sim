@@ -1,6 +1,6 @@
 Feature: Data-driven worker pops and retraining
   Worker pops are defined in YAML data rather than hardcoded in simulation
-  code (spec worker-pops). These scenarios verify adding a new worker pop via
+  code (feature worker-pops). These scenarios verify adding a new worker pop via
   data files only, population accounting, retraining rules, and automation
   capability difficulty.
 

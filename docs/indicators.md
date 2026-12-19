@@ -7,7 +7,7 @@ World values are sums for amounts (people, money) and weighted averages for rate
 
 **Money amounts are in current prices**, which fall a lot over the game. To compare output over time, use `real_gdp` and `real_consumption`, at 2026 prices.
 
-Indicators that come per worker pop (`<pop>`) or kind of work (`<work>`) follow the list in `data/pops.yaml` ([spec worker-pops](specs/worker-pops.md)).
+Indicators that come per worker pop (`<pop>`) or kind of work (`<work>`) follow the list in `data/pops.yaml` ([feature worker-pops](features/worker-pops.md)).
 
 Indicators exist from the start: before the first week is played, the calibrated start is shown as a provisional week 0, which the first played week replaces.
 

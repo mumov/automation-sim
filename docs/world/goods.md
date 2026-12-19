@@ -18,13 +18,13 @@ Demand for a good is the sum of households' baskets, production inputs, public s
 The `producer_fill.<good>` indicators show how much of producers' needs was met; below 1, that good is a bottleneck.
 
 ## Stocks and storage
-Eight goods are **storable** (`storable: true` in `data/goods.yaml`): food, clothing, household goods, luxury goods, raw materials, chips, machines and robot bodies ([spec stockpiling](../specs/stockpiling.md)). Everything else is made and used in the same week.
+Eight goods are **storable** (`storable: true` in `data/goods.yaml`): food, clothing, household goods, luxury goods, raw materials, chips, machines and robot bodies ([feature stockpiling](../features/stockpiling.md)). Everything else is made and used in the same week.
 
 - **Storage.** Each region has two pools of storage, counted in units of any storable good:
     - *commercial* storage: warehouses, plus on-site storage at its other buildings;
     - *household* storage: its houses, shared between the pops by their share of the housing.
   Every building type has a `storage_per_building` ([Buildings](buildings.md#storage-and-warehouses)).
-- **Robots live in storage.** The whole robot fleet, in service or idle, is owners' stock of robot bodies and takes commercial storage, like people need housing: 1,000 units a robot (`robots.storage_per_robot`), however cheap bodies get. Owners buy only robots that fit in the free room, robots keep their place before goods deposits, and robots without room wear out at 2% a week instead of 0.2% ([spec stockpiling](../specs/stockpiling.md)).
+- **Robots live in storage.** The whole robot fleet, in service or idle, is owners' stock of robot bodies and takes commercial storage, like people need housing: 1,000 units a robot (`robots.storage_per_robot`), however cheap bodies get. Owners buy only robots that fit in the free room, robots keep their place before goods deposits, and robots without room wear out at 2% a week instead of 0.2% ([feature stockpiling](../features/stockpiling.md)).
 - **Owners' stocks** (`stock_comm.<good>`):
     - Owners aim to hold a few weeks of the region's use of each good (`target_weeks_comm`).
     - Below that, they buy a tenth of the gap a week. They don't buy while the good was short last week.
@@ -63,7 +63,7 @@ where the import share is how much of the region's demand it doesn't produce its
 ## Trade
 Ten goods are traded on one world market (`scope: global` in `data/goods.yaml`): food, energy, raw materials, chips, compute, clothing, household goods, luxury goods, machines and robot bodies. Services, health care, housing and construction stay in their region.
 
-A region's **trade** in a good is what it sells to the world market minus what it receives from it ([spec industry-and-trade-view](../specs/industry-and-trade-view.md)): more sold, it **exports** the difference; less, it **imports** it. Values are at world prices; imports also pay the surcharge above. The world market is one pool, so only **net** trade is known: a region either exports or imports each good, never both. Indicators: `exports`, `imports`, `trade_balance` and `net_exports.<good>`. In 2026 every region's trade balances within about 6% (owners' stocks are traded too).
+A region's **trade** in a good is what it sells to the world market minus what it receives from it ([feature industry-and-trade-view](../features/industry-and-trade-view.md)): more sold, it **exports** the difference; less, it **imports** it. Values are at world prices; imports also pay the surcharge above. The world market is one pool, so only **net** trade is known: a region either exports or imports each good, never both. Indicators: `exports`, `imports`, `trade_balance` and `net_exports.<good>`. In 2026 every region's trade balances within about 6% (owners' stocks are traded too).
 
 ## Consumer prices and inflation
 `cpi` is the price of the basic and everyday basket against 2026 (1.0 = 2026 prices). `inflation` compares it with 52 weeks earlier. Machines make goods cheaper to produce, but prices also depend on demand: in the baseline they fall to about 0.6–0.8 of 2026 in the 2040s and swing from year to year.

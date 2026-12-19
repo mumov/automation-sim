@@ -108,7 +108,7 @@ class Game:
     # ------------------------------------------------------------ sessions
     async def new_game(self, seed: int = 1, scenario: str | None = None) -> dict:
         async with self.lock:
-            if (scenario or None) != self.cfg.scenario:       # spec owner-spending: scenarios are fixed per game
+            if (scenario or None) != self.cfg.scenario:       # feature owner-spending: scenarios are fixed per game
                 self.cfg = await asyncio.to_thread(Config, scenario=scenario or None)
             self.world = await asyncio.to_thread(World, self.cfg, seed)
             self.running = False

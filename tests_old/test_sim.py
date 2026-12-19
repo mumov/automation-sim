@@ -483,7 +483,7 @@ def then_machine_pops_by_role(ctx, region):
         ix = slice(None) if reg is None else [c.ri[reg]]
         d = pops(baseline, reg)
         mach = [p for p in d["pops"] if p["kind"] != "human"]
-        # human-only work has no machine pop (spec human-only-work)
+        # human-only work has no machine pop (feature human-only-work)
         assert [p["pop"] for p in mach] == [n for j, n in enumerate(c.machine_pops) if c.phi_cap[j] > 0]
         agents = [p for p in mach if p["kind"] == "agent"]
         assert sum(p["people_m"] for p in agents) == pytest.approx(baseline.agents[ix].sum(), rel=1e-3)
@@ -664,7 +664,7 @@ def then_transfers_keep_real_value(ctx, lo, hi, tol):
     cpi_ratio = shocked.latest("cpi") / base.latest("cpi")
     assert 1.0 + lo / 100.0 < cpi_ratio < 1.0 + hi / 100.0
     # the benefit for jobless workers (both worlds start with the same jobless); the benefit for idle
-    # time also depends on how much work there was, which the wage shock changes (spec worker-pops)
+    # time also depends on how much work there was, which the wage shock changes (feature worker-pops)
     jobless_ben = lambda w: (w.last["ben_p"][:, w.cfg.WI] - w.last["ben_idle_p"]).sum()
     ben_ratio = jobless_ben(shocked) / jobless_ben(base)
     ubi_ratio = shocked.last["ubi"].sum() / base.last["ubi"].sum()

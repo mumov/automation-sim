@@ -1,7 +1,7 @@
 # Needs and leisure
 
 Could productivity gains buy people more free time? Explore leisure as a
-luxury alongside [material consumption](../specs/consumer-goods.md).
+luxury alongside [material consumption](../features/consumer-goods.md).
 An hour kept free costs the take-home pay or benefit the person gives up.
 No money changes hands and leisure adds no market output.
 

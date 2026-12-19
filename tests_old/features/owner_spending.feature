@@ -1,7 +1,7 @@
 Feature: Owner spending, saving and giving
   Owners' spending grows with their real income per owner to the power eta (0.7), cash never
   raises their planned consumption, and they give a share of their surplus as basic income in their
-  region (spec owner-spending).
+  region (feature owner-spending).
 
   Scenario: Owner consumption budgets respond sublinearly to income, not accumulated cash
     Given a new world starting in 2026

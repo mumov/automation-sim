@@ -7,7 +7,7 @@ out/
 .DS_Store
 site/
 docs/reference/
-docs/specs/
+docs/features/
 docs/assets/generated/
 .env
 secrets.env

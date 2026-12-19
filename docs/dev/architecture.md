@@ -27,10 +27,10 @@ automation-sim/
   server/     app.py (FastAPI routes)  game.py (clock, live updates)  views.py (JSON views)
   web/        index.html  style.css  app.js
   data/       YAML content and parameters (metrics.yaml: indicator descriptions)
-  docs/       wiki pages (reference/ and specs/ are generated, not in git)
+  docs/       wiki pages (reference/ and features/ are generated, not in git)
   tools/      gen_docs.py (generates the reference pages)
   tests/      test_sim.py  test_docs.py  test_server.py  ...
-  specs/      change specifications
+  features/      change specifications
   deploy/     automation-sim.service
   mkdocs.yml  README.md  DESIGN.md (pointer)  requirements.txt  deploy.sh
 ```

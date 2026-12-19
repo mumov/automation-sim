@@ -23,7 +23,7 @@ production:
   owner_income_to_wages: 0.6   # start: owner (capital) income = 0.6 x wage bill
 
 investment:
-  # From 2026 owners invest by target stock (spec owner-investment): each building type's target is the
+  # From 2026 owners invest by target stock (feature owner-investment): each building type's target is the
   # capacity its demand needs (as full as in 2026, plus expected growth), robots' target the robots that
   # could be deployed profitably; owners close part of each gap a week, best return first.
   gap_close_per_week: 0.04 # share of each gap owners want to close a week (half in about four months)
@@ -43,19 +43,19 @@ investment:
   rd_min: 0.01             # R&D is kept between these shares of investment
   rd_max: 0.30
   rd_bill_smoothing: 0.05  # owners react to the average of recent bills (knowledge work, manual work, goods inputs)
-  rd_work: research_work   # the work research buys (spec researchers)
+  rd_work: research_work   # the work research buys (feature researchers)
   rd_support_work: knowledge_work   # what the rest of research's work spending buys: technicians, support staff
   # 2026 research spending (business + government) as a share of GDP, per region; rough
   # UNESCO / OECD GERD: US ~3.4%, EU ~2.2%, China / Japan / Korea ~2.6-5%, India ~0.65%,
-  # Latin America ~0.6%, Africa ~0.4%, Middle East & N. Africa ~0.9% (spec researchers)
+  # Latin America ~0.6%, Africa ~0.4%, Middle East & N. Africa ~0.9% (feature researchers)
   rd_gdp_share: [0.034, 0.022, 0.026, 0.0065, 0.006, 0.004, 0.009]
   rd_work_share: 0.7       # share of R&D spending that buys work; the rest buys compute
-  repair_cost_share: 0.30  # cost to repair a derelict building as a share of unit_build_cost (spec buildings)
+  repair_cost_share: 0.30  # cost to repair a derelict building as a share of unit_build_cost (feature buildings)
 
 households:
   savings: {knowledge_workers: 0.08, manual_workers: 0.04, researchers: 0.08, service_workers: 0.05, artisans: 0.04}
   dissave_rate: 0.02       # share of savings spent per week on top of income
-  owner_consumption: 0.30  # share of owners' net income consumed in 2026 (spec owner-spending: sets their 2026 spending)
+  owner_consumption: 0.30  # share of owners' net income consumed in 2026 (feature owner-spending: sets their 2026 spending)
   owner_investment: 0.65   # share of owners' net income invested
   owner_balance_draw: 0.02  # sets owners' 2026 opening cash
   owner_invest_draw: 0.02   # share of spare cash above buffer offered to profitable projects each week (never consumption or R&D)
@@ -67,7 +67,7 @@ households:
   wellbeing_smoothing: 0.05
 
 fiscal:
-  enabled: true              # government budget and debt financing (spec government)
+  enabled: true              # government budget and debt financing (feature government)
   bond_rate: 0.03
   debt_limit_gdp: 0.15
   owner_buffer_weeks: 0.25
@@ -75,7 +75,7 @@ fiscal:
   reserve_rate: 0.01
   reserve_term_weeks: 1040
   reserve_limit_income_weeks: 520
-  auto_balance: true         # laissez-faire balanced-budget rule (spec government): scale income_tax toward outlays
+  auto_balance: true         # laissez-faire balanced-budget rule (feature government): scale income_tax toward outlays
   auto_balance_speed: 0.10   # weekly adjustment speed of tax_scale
   auto_balance_max_step: 0.25 # cap on relative revenue gap per week
   auto_balance_debt_paydown: 0.005  # weekly correction of net assets toward target reserve
@@ -83,7 +83,7 @@ fiscal:
   auto_balance_min_scale: 0.05
   auto_balance_max_scale: 3.0
 
-# People are born, age and die (spec population). Rates per year.
+# People are born, age and die (feature population). Rates per year.
 people:
   years_as_child: 20          # children reach working age after this many years
   years_working: 45           # working-age people retire after this many years
@@ -92,7 +92,7 @@ people:
   famine_birth_cut: 0.5       # people with less than half of their basic needs have this much fewer children
   health_care_effect: 0.3     # death rates x (health care per person / 2026) ^ -this
 
-# One rule for every weekly move, human or machine (spec worker-pops): the share of a pool that
+# One rule for every weekly move, human or machine (feature worker-pops): the share of a pool that
 # moves is min(sensitivity x relative gain, max_share). Quitting (benefit over wage), rejoining (wage over
 # benefit), retraining (income gap x retrain_in), robots and agents entering and leaving service
 # (earnings over running cost) and agents moving to better placements.
@@ -103,7 +103,7 @@ switching:
 labor:
   retrain_subsidy_boost: 3.0
 
-# Stocks of storable goods (spec stockpiling). Weeks are weeks of use: commercial stocks per
+# Stocks of storable goods (feature stockpiling). Weeks are weeks of use: commercial stocks per
 # week of the region's use of the good, household pantries per week of the pop's consumption.
 stockpiling:
   enabled: true
@@ -122,7 +122,7 @@ stockpiling:
   init_fill: 0.70            # 2026: warehouses are sized so commercial storage starts this full
   idle_robot_wear: 0.0       # share of idle robot bodies retired a week (active robots: robots.retire_rate)
 
-# Start-of-game scenarios (spec owner-spending): assumptions about owners' behaviour, chosen when a
+# Start-of-game scenarios (feature owner-spending): assumptions about owners' behaviour, chosen when a
 # game starts (`sim.run --scenario`, `POST /api/new {scenario}`) and fixed for the game. Not levers.
 scenarios:
   empire_builders:

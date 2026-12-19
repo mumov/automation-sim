@@ -17,4 +17,4 @@ Where the old sections went:
 | 6 Indicators and events | [Indicators and events](docs/indicators.md) |
 | 8 Determinism and tests | [Running, testing, deploying](docs/dev/running.md) |
 | 10–14 Milestones, baseline, known issues, open questions, decision log | *Design history* in [docs/design/](docs/design/) |
-| 15 Documentation and change process | [Changing the game (specs)](docs/dev/specs-process.md) |
+| 15 Documentation and change process | [Changing the game (features)](docs/dev/features-process.md) |

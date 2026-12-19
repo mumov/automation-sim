@@ -1,6 +1,6 @@
 # People: births, aging and deaths
 
-Since [spec population](../specs/population.md) the population changes: people are born, grow up, retire and die. There is no migration yet.
+Since [feature population](../features/population.md) the population changes: people are born, grow up, retire and die. There is no migration yet.
 
 ## Age groups
 Every pop (owners, office workers, manual workers) in every region has three age groups:
@@ -36,7 +36,7 @@ The settings are in the `people` section of `data/params.yaml`.
 ## Indicators
 - `population`, `children`, `working_age`, `retired`; `dependency_ratio` (children and retired per working-age person); `population_vs_peak`.
 - `births`, `deaths` and `deaths_from_hardship`, in millions a year at this week's rates. Deaths from hardship are those above what 2026's conditions would give.
-- `hardship_deaths_total`: deaths from hardship since the start of 2026, in millions, added up week by week; `hardship_deaths_share`: the same as a share of the region's 2026 population ([spec population](../specs/population.md)). Unemployment and the going-without shares count only the living, so after many deaths they look better than the region is doing.
+- `hardship_deaths_total`: deaths from hardship since the start of 2026, in millions, added up week by week; `hardship_deaths_share`: the same as a share of the region's 2026 population ([feature population](../features/population.md)). Unemployment and the going-without shares count only the living, so after many deaths they look better than the region is doing.
 - `life_expectancy`: today's figure plus the change since 2026, worked out from this week's death rates by age group. Three age groups give only a rough figure, so the game reports the change rather than the raw value.
 
 Events fire when a region's population falls to 95%, 90% or 80% of its peak, in a famine (more than 1%, 5% or 20% of people getting less than half of their basic needs), and when deaths from hardship since 2026 pass 0.1%, 1%, 5%, 10% or 20% of the 2026 population.

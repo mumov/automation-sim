@@ -5,7 +5,7 @@
 #   participation:      workers per person (the rest are dependents)
 #   undernourished:     share of people who can't afford all their basic needs in 2026
 #       (rough FAO undernourishment); sets how spread out incomes are within each
-#       group of households (spec going-without)
+#       group of households (feature going-without)
 #   agents / robots:    automated pops at the start, millions of units
 #       (agents: rough count of running AI-agent instances doing paid work;
 #        robots: IFR operational industrial + service robot stock)
@@ -19,7 +19,7 @@ pops:
   agents:            [6.0, 1.8, 3.0, 0.3, 0.2, 0.05, 0.3]
   robots:            [0.50, 0.90, 2.60, 0.05, 0.08, 0.01, 0.06]
 
-# Worker pops (spec worker-pops). Each sells one kind of work, which no other pop sells.
+# Worker pops (feature worker-pops). Each sells one kind of work, which no other pop sells.
 #   work:      the labor good it sells (listed in goods.yaml)
 #   kind:      mental (done by local humans or agents from anywhere) or physical
 #              (local humans or robots in the region)
@@ -45,7 +45,7 @@ workers:
     output_per_worker: [850, 650, 300, 70, 190, 55, 260]
     difficulty: 1.0
     retrain_in: 0.02
-  researchers:                     # spec researchers: carved out of knowledge workers
+  researchers:                     # feature researchers: carved out of knowledge workers
     work: research_work
     kind: mental
     # UNESCO / OECD researchers per 1,000 employed, rounded (NA ~10, EU ~9, EA ~4, SA ~0.3,
@@ -54,7 +54,7 @@ workers:
     output_per_worker: [2470, 1755, 845, 234, 546, 182, 845]   # 1.3x knowledge workers
     difficulty: 0.45               # agents can do research earlier than office work: ~26% of it in 2026, 96% ~3 years before office work (tuned)
     retrain_in: 0.0005             # the hardest work to enter
-  service_workers:                 # spec human-only-work: everyone serving customers in health care and services
+  service_workers:                 # feature human-only-work: everyone serving customers in health care and services
     work: service_work             # (nurses, carers, shop and hospitality staff; for now also doctors, teachers, lawyers)
     kind: physical                 # robots can do up to 80% of it (tech.yaml robots.phi_max_by_pop)
     # carved out of knowledge and manual workers with the work that moved (tools/derive_human_only_pops.py)
@@ -62,7 +62,7 @@ workers:
     output_per_worker: [1412, 997, 416, 89, 258, 67, 372]   # cost-preserving blend of the wages they bring
     difficulty: 1.0
     retrain_in: 0.003              # about as hard to enter as office work
-  artisans:                        # spec human-only-work: craft work in luxury goods, never done by machines
+  artisans:                        # feature human-only-work: craft work in luxury goods, never done by machines
     work: artisan_work
     kind: physical
     share: [0.01724, 0.04711, 0.00781, 0.00437, 0.00640, 0.00384, 0.00794]   # 2026 luxury goods craft work at the manual wage

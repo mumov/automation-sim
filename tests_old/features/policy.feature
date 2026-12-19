@@ -1,7 +1,7 @@
 Feature: Government policy scenarios
   Directional checks that government levers steer research, automation,
-  hardship, and fiscal outcomes as designed (spec government, spec research,
-  spec population). Every scenario also automatically verifies on every tick
+  hardship, and fiscal outcomes as designed (feature government, feature research,
+  feature population). Every scenario also automatically verifies on every tick
   that money is conserved, all indicators stay finite, and no region collapses
   to zero population or zero real GDP.
 

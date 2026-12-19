@@ -3,7 +3,7 @@
 # per region; RD = the region's R&D units bought this tick for this track,
 # RD0 = the same for the region that spent most at the start of 2026.
 # rd_share: the 2026 split of research over the tracks; afterwards the split follows
-# the bills each track could cut (spec research).
+# the bills each track could cut (feature research).
 tracks:
   agent:      {start: 1.0, t_max: 30.0, rate: 0.0045, alpha: 0.5, beta: 0.9, rd_share: 0.4}
   robot:      {start: 1.0, t_max: 30.0, rate: 0.0030, alpha: 0.5, beta: 0.9, rd_share: 0.3}
@@ -44,19 +44,19 @@ robots:
   body_cost_exp: -0.6
   retire_rate: 0.002
   storage_per_robot: 1000  # commercial storage one robot takes, units (a humanoid ~0.5 m3; a unit ~ a 2026 credit of bulk goods)
-  unhoused_wear: 0.02     # share of robots without commercial storage retired a week (spec stockpiling)
+  unhoused_wear: 0.02     # share of robots without commercial storage retired a week (feature stockpiling)
   phi_max: 1.0
-  phi_max_by_pop:          # spec human-only-work: ceilings per machine pop (share of that work robots can ever do)
+  phi_max_by_pop:          # feature human-only-work: ceilings per machine pop (share of that work robots can ever do)
     service_workers: 0.8   # 20% of service work stays human
     artisans: 0.0          # no robotic artisans
   phi_half: 3.88
   phi_k: 2.70
 
-# Technology is regional (spec research): each region has its own level per track, and
+# Technology is regional (feature research): each region has its own level per track, and
 # regions behind the leader close this share of the gap a year.
 spillover_per_year: 0.2
 
 # Production tech scales every non-labor input coefficient by T^exp,
-# and increases output per building complex by T^production_capacity_exp (spec buildings).
+# and increases output per building complex by T^production_capacity_exp (feature buildings).
 production_input_exp: -0.3
 production_capacity_exp: 0.09

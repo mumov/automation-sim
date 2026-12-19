@@ -16,7 +16,7 @@ Factory goods now line up with the tiers: **clothing** is a basic need, **househ
    - **Everyday:** household goods (**37** = 25 + electronics' 12), services, compute.
    - **Comfort:** the first `comfort.multiple` (2) × the household's needs basket (basic + everyday, at today's prices) spent above its needs buys more and better ordinary things, by fixed weights: services 0.40, household goods 0.22, housing 0.15, health care 0.10, clothing 0.08, compute 0.05 (the old luxury mix with electronics in household goods). This is where most workers' spare money goes: eating out, travel, a bigger flat, gadgets.
    - **Luxury:** whatever money is left after comfort, spent by fixed weights: **luxury_goods 0.50, services 0.35, housing 0.15**. The same for every pop; in practice mostly owners reach it.
-   - Spending is averaged over each group's income spread (spec [population](population.md)), so part of a group can be in luxury while the rest is still in comfort.
+   - Spending is averaged over each group's income spread (feature [population](population.md)), so part of a group can be in luxury while the rest is still in comfort.
    - The comfort multiple sets how big luxury goods are: at 2, 2026 luxury goods are about 2% of world GDP, in line with personal luxury goods plus luxury cars. Without a comfort band (`multiple: 0`) rich-region workers' discretionary spending made luxury goods 18% of GDP and artisans 14–24% of rich regions' workers.
    - Clothing gets basic-tier priority: a household that can't afford all basic needs cuts it by the same share as food, housing, energy and health care.
 2. **Electronics is merged into household goods.** Phones and appliances are household goods. The household goods recipe is the cost-weighted blend of the two old recipes (25:12):
@@ -25,7 +25,7 @@ Factory goods now line up with the tiers: **clothing** is a basic need, **househ
    - World production shares, stock targets and spoilage of household goods are the same blend. Consumer demand for chips is preserved through household goods.
 3. **Luxury goods** (`luxury_goods`): a new global, storable consumer good made on a new **factory** line. It stands for everything from handmade items to sports cars with automated parts. It is craft- and brand-heavy:
    - `luxury_goods: {artisan_work: 0.35, knowledge_work: 0.10, manual_work: 0.05, raw_materials: 0.15, energy: 0.03, machines: 0.02}` (inputs 0.70 of the price, like other factory goods).
-   - Until [spec human-only-work](human-only-work.md) adds artisans, the 0.35 craft share is manual work (`manual_work: 0.40`).
+   - Until [feature human-only-work](human-only-work.md) adds artisans, the 0.35 craft share is manual work (`manual_work: 0.40`).
    - World production shares in 2026: roughly where luxury brands are (Europe-heavy); spoilage 0.003; stock targets like clothing.
 4. **Calibration.** The 2026 start is recalculated as usual; luxury goods demand in 2026 is what the luxury tier buys at 2026 budgets.
 
@@ -37,7 +37,7 @@ Factory goods now line up with the tiers: **clothing** is a basic need, **househ
 
 ### Indicators / API / dashboard
 - `demand.luxury_goods`, `price.luxury_goods`, `capacity`/output indicators follow from the goods list; electronics indicators disappear.
-- Goods tab, trade view and stockpiling list the new good (specs [stockpiling](stockpiling.md), [industry-and-trade-view](industry-and-trade-view.md) updated to name it).
+- Goods tab, trade view and stockpiling list the new good (features [stockpiling](stockpiling.md), [industry-and-trade-view](industry-and-trade-view.md) updated to name it).
 
 ## Invariants
 - Every good bought by the luxury tier has positive weight and the weights sum to 1.
@@ -46,5 +46,5 @@ Factory goods now line up with the tiers: **clothing** is a basic need, **househ
 - `comfort.multiple: 0` gives the plain three tiers (no comfort band).
 
 ## Open questions
-- **Housing in the luxury tier (0.15).** It is the same share as before, so this spec alone doesn't stop owners bidding up housing; [spec owner-spending](owner-spending.md) slows how fast their luxury budget grows. If North American housing prices still spike in test runs, lower the share or move second homes into the planned household-wealth spec (as assets).
+- **Housing in the luxury tier (0.15).** It is the same share as before, so this feature alone doesn't stop owners bidding up housing; [feature owner-spending](owner-spending.md) slows how fast their luxury budget grows. If North American housing prices still spike in test runs, lower the share or move second homes into the planned household-wealth feature (as assets).
 - **Tuning the 50/35/15 split** against data on luxury goods vs. luxury experiences.

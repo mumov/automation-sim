@@ -15,14 +15,14 @@
 - **Napkin data** throughout `data/`.
 
 ## Fixed
-- *Deficits had no interest cost or borrowing limit, and unspent government surpluses drained cash out of circulation*: fixed by [spec government](../specs/government.md) (bonds, borrowing limits, and reserve lending).
-- *Wages didn't follow prices, transfers shrank with wages, `public_spending` ate ~90% of new tax revenue, and `automation_tax` ignored machine decisions*: fixed by [spec government](../specs/government.md) and [spec worker-pops](../specs/worker-pops.md).
-- *The population was fixed*, the same in 2050 as in 2026: fixed by spec [population](../specs/population.md).
-- *Going without was spread evenly:* a pop was one household, so in 2045 every North American got 56% of their basic needs. Fixed by [spec population](../specs/population.md): households with and without a job, incomes spread within each, and the share going without as an indicator.
+- *Deficits had no interest cost or borrowing limit, and unspent government surpluses drained cash out of circulation*: fixed by [feature government](../features/government.md) (bonds, borrowing limits, and reserve lending).
+- *Wages didn't follow prices, transfers shrank with wages, `public_spending` ate ~90% of new tax revenue, and `automation_tax` ignored machine decisions*: fixed by [feature government](../features/government.md) and [feature worker-pops](../features/worker-pops.md).
+- *The population was fixed*, the same in 2050 as in 2026: fixed by feature [population](../features/population.md).
+- *Going without was spread evenly:* a pop was one household, so in 2045 every North American got 56% of their basic needs. Fixed by [feature population](../features/population.md): households with and without a job, incomes spread within each, and the share going without as an indicator.
 - *One-week crashes in poor regions* (Africa down to about half its output for a week, every 2 to 5 weeks): every agent was placed afresh several times a week, and the region where agents earned least lost all of them. Fixed: agents stay where they work.
-- *Research shrank while owners got rich* (from 6% to 2% of investment when it followed only the bills): fixed in spec [research](../specs/research.md), research is at least 6% of investment.
+- *Research shrank while owners got rich* (from 6% to 2% of investment when it followed only the bills): fixed in feature [research](../features/research.md), research is at least 6% of investment.
 - *Poor regions swung between normal life and collapse* in the 2040s (wellbeing 0.9 → 0.15 and back): a shortage of agents cut their output, and wages and machine building measured the need for work on the cut-back output, so the shortage hid itself. Fixed: they use planned labor demand.
-- *Basic income crowded out public services*: public spending was a share of revenue after transfers, so a basic income of 0.3 cut public purchases to almost nothing and doubled unemployment. Fixed by spec [government](../specs/government.md): public spending is set in real terms per person.
+- *Basic income crowded out public services*: public spending was a share of revenue after transfers, so a basic income of 0.3 cut public purchases to almost nothing and doubled unemployment. Fixed by feature [government](../features/government.md): public spending is set in real terms per person.
 - *Factories stopped making the `machines` good* when consumer demand rose: fixed by the factory mix's shortage term.
 - *Short shortages of machines and robot bodies late in the game*: fixed by the same shortage term.
 - *Deflation softened the crisis* for people on benefits: gone since public spending stopped shrinking with revenue, because demand no longer collapses.

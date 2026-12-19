@@ -2,7 +2,7 @@ Feature: Owner investment by target stock
   Owners invest the way firms plan capacity: each building type and robots have a target
   stock, owners close part of each gap a week, rank the best returns first while an option
   earns its normal return, steer their spending toward that ranking over several weeks, and
-  keep money no gap needs as cash (spec owner-investment).
+  keep money no gap needs as cash (feature owner-investment).
 
   Scenario: Every week's plan respects the budget, ranks the best returns first and steers gradually
     Given the 2026 to 2050 baseline simulation

@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/consumer_goods.feature (pytest-bdd, spec consumer-goods)."""
+"""Step definitions for tests/features/consumer_goods.feature (pytest-bdd, feature consumer-goods)."""
 import numpy as np
 import pytest
 from pytest_bdd import given, scenarios, then, when

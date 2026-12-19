@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/report.feature (pytest-bdd, spec run-report)."""
+"""Step definitions for tests/features/report.feature (pytest-bdd, feature run-report)."""
 import json
 import re
 

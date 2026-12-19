@@ -14,11 +14,11 @@ Buildings are defined in `data/buildings.yaml`; every recipe is on the [building
 | 🏬 [service_hub](../reference/buildings.md#service_hub) | 🏬 services |
 | 🏗️ [construction_yard](../reference/buildings.md#construction_yard) | 🏗️ construction_points |
 | 🏠 [house](../reference/buildings.md#house) | 🏠 housing (rent) |
-| 📦 [**warehouse**](../reference/buildings.md#warehouse) | nothing: commercial storage ([spec stockpiling](../specs/stockpiling.md)) |
+| 📦 [**warehouse**](../reference/buildings.md#warehouse) | nothing: commercial storage ([feature stockpiling](../features/stockpiling.md)) |
 
 Each building type has, per region:
 
-- a count of operational **buildings** (continental-scale complexes), plus fractional construction progress, **derelicts**, wear, and repair progress ([spec buildings](../specs/buildings.md));
+- a count of operational **buildings** (continental-scale complexes), plus fractional construction progress, **derelicts**, wear, and repair progress ([feature buildings](../features/buildings.md));
 - a **unit capacity**: output units/week per building at 2026 technology (`T_production = 1`);
 - a **recipe** per output: inputs per unit of output, including knowledge and manual work;
 - a **build cost** in construction points per unit of capacity (`unit_build_cost = unit_capacity × build_cost` per building);
@@ -37,10 +37,10 @@ All buildings belong to the region's owners. The factory chooses its mix by marg
 Owners reserve construction spending for **maintenance** first (`buildings × unit_build_cost × depreciation` construction points per week), then allocate remaining investment across building types and robots by ROI. Delivered construction points cover maintenance first; any shortfall accumulates as wear and moves whole buildings into **derelicts** (which produce nothing and require no maintenance). Leftover construction points repair derelicts first at 30% of full build cost, then advance new construction (`build_progress`), bringing new buildings online in whole-building steps. Unrepaired derelicts decay at the building's normal depreciation rate. Robot investment buys robot bodies instead, which become robots ([Pops](pops.md#agents-and-robots)).
 
 ## Storage and warehouses
-Every operational building also stores goods: `storage_per_building` units of any storable good ([spec stockpiling](../specs/stockpiling.md), [Goods](goods.md#stocks-and-storage)).
+Every operational building also stores goods: `storage_per_building` units of any storable good ([feature stockpiling](../features/stockpiling.md), [Goods](goods.md#stocks-and-storage)).
 
 - Houses give **household** storage (pantries).
 - Every other building gives on-site **commercial** storage.
 - **Warehouses** are buildings that only store (20 units each). They are built, maintained, fall derelict and are repaired like any other building.
-- Owners build the warehouses storage needs first, right after maintenance and before ranking other investments by return: their target is enough warehouses for commercial storage to be 75% full (`stockpiling.warehouse_target_fill`, [spec owner-investment](../specs/owner-investment.md)).
+- Owners build the warehouses storage needs first, right after maintenance and before ranking other investments by return: their target is enough warehouses for commercial storage to be 75% full (`stockpiling.warehouse_target_fill`, [feature owner-investment](../features/owner-investment.md)).
 - Derelict buildings store nothing. When storage falls below what is held, nothing is thrown away, but nothing new is stored until there is room.

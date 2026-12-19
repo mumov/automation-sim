@@ -1,4 +1,4 @@
-"""One-off derivation of the 2026 service worker and artisan pops (spec human-only-work).
+"""One-off derivation of the 2026 service worker and artisan pops (feature human-only-work).
 
 Run against the data *before* the split (commit 50a0f5e, where medical centres and service hubs
 still use only knowledge and manual work and luxury goods use manual work for their craft share):

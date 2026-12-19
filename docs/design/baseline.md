@@ -1,6 +1,6 @@
 # Baseline run
 
-What happens if nobody touches a lever (default levers, minimum wage 0.3). These are **napkin numbers, not a forecast**: the starting data are rough estimates. Updated with [spec government](../specs/government.md) (levers in real terms, real-terms public spending, and an automation tax that enters machine decisions). Values are at the start of each year; technology is the leading region's level.
+What happens if nobody touches a lever (default levers, minimum wage 0.3). These are **napkin numbers, not a forecast**: the starting data are rough estimates. Updated with [feature government](../features/government.md) (levers in real terms, real-terms public spending, and an automation tax that enters machine decisions). Values are at the start of each year; technology is the leading region's level.
 
 | | 2027 | 2031 | 2035 | 2039 | 2043 | 2047 | 2050 |
 |---|---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ What happens if nobody touches a lever (default levers, minimum wage 0.3). These
 - **Agents take office work in the early-to-mid 2030s.** Office workers retrain for manual work; unemployment rises to 15% in 2031 and climbs past 40% in the 2040s as robots take manual work too.
 - **Research follows the bills:** agent research first, then robots while manual work is the big cost, then production in the 2040s.
 - **Robots take manual work from the late 2030s** where wages are high enough: North America and Europe reach 98% of manual work by 2050 and East Asia 87%, while South Asia and Africa stay near zero.
-- **Surplus deflation in the untouched baseline:** with `public_spending` held at 2026 real levels while GDP grows, unspent government surpluses drain money out of circulation and pull consumer prices down to 0.03 by 2050 (before the [government](../specs/government.md) budget rules; with them the default game ends near 0.6).
+- **Surplus deflation in the untouched baseline:** with `public_spending` held at 2026 real levels while GDP grows, unspent government surpluses drain money out of circulation and pull consumer prices down to 0.03 by 2050 (before the [government](../features/government.md) budget rules; with them the default game ends near 0.6).
 - **Many go without, and that costs lives:** about **445 million people die from hardship** from 2026 to 2050 (mostly in Africa, South Asia and East Asia). By contrast, a funded phased policy (`automation_tax` 0.5, `unemployment_benefit` 0.6, and `basic_income` phased in 2035 → 2042) cuts hardship deaths to ~83 million and raises 2050 life expectancy to 73.2.
 
 ## The regions in 2050

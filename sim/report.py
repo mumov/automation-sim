@@ -1,4 +1,4 @@
-"""Run report (spec run-report): everything about a game in one file, as Markdown or JSON.
+"""Run report (feature run-report): everything about a game in one file, as Markdown or JSON.
 
     report = build(world, resolution="year")   # dict, JSON-ready
     text = to_markdown(report)
@@ -186,12 +186,12 @@ def checks(w: World) -> list[dict]:
     else:
         out.append({"check": "wellbeing swings (after 2040)", "status": "not yet",
                     "detail": "the game hasn't reached 2041"})
-    # research limits (spec research)
+    # research limits (feature research)
     if "research_share" in h:
         ip = c.params["investment"]
         rs = np.array(h["research_share"], float)[1:, : c.R] if n > 1 else np.array(h["research_share"], float)[:, : c.R]
         lo, hi = float(rs.min()), float(rs.max())
-        ok = lo >= ip["rd_min"] - 1e-6 and hi <= ip["rd_max"] + 1e-6   # 2026 shares differ by region (spec researchers)
+        ok = lo >= ip["rd_min"] - 1e-6 and hi <= ip["rd_max"] + 1e-6   # 2026 shares differ by region (feature researchers)
         out.append({"check": "research within its limits", "status": "pass" if ok else "flag",
                     "detail": f"research as a share of owners' investment, all regions and weeks: {lo:.4f} to "
                               f"{hi:.4f}; expected between {ip['rd_min']} and {ip['rd_max']}"})

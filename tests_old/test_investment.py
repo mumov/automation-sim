@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/investment.feature (pytest-bdd, spec owner-investment)."""
+"""Step definitions for tests/features/investment.feature (pytest-bdd, feature owner-investment)."""
 import copy
 
 import numpy as np

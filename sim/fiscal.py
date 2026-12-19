@@ -51,7 +51,7 @@ def apply_tax_scale(w, pol):
 
 
 def update_tax_scale(w, gov_rev, requested_primary, interest_due, reserve_interest=0.0):
-    """Laissez-faire balanced-budget rule (spec government): cut income taxes on a surplus,
+    """Laissez-faire balanced-budget rule (feature government): cut income taxes on a surplus,
     raise them on a deficit, toward funding outlays and restoring a target net financial reserve."""
     p = w.cfg.params["fiscal"]
     if not w.fiscal_active or not p.get("auto_balance", False) or not w.tax_auto.any():

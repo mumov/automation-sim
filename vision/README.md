@@ -16,7 +16,7 @@ room to interpret the result.
 
 These are working ideas. Revise or discard them as we learn. Start with the
 existing simulation and choose a small change that lets us explore a question.
-Describe the agreed behaviour in the relevant [spec](../specs/) and write
+Describe the agreed behaviour in the relevant [feature](../features/) and write
 [isolated examples](../docs/dev/testing-philosophy.md) for its rules. A
 possible future described here never obliges a run to reach it.
 

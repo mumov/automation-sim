@@ -31,8 +31,8 @@ function shortage(m) {
   return parts.length ? `<p class="warn">⚠ Work not done: ${parts.join(' and ')} went undone this week for lack of workers, so output is lower.</p>` : '';
 }
 
-// Warning when more people get less than half of their basic needs than in 2026 (spec going-without).
-// Above 1% it is a famine (spec population), which costs lives.
+// Warning when more people get less than half of their basic needs than in 2026 (feature going-without).
+// Above 1% it is a famine (feature population), which costs lives.
 function hardship(m) {
   const s = m.going_without_severe;
   if (!s || s.value == null) return '';
@@ -44,7 +44,7 @@ function hardship(m) {
   if (s.value <= (s.start || 0) + 0.01) return '';
   return `<p class="warn">⚠ Going without: ${pct(s.value)} of people get less than half of their basic needs (food, housing, energy, health care); ${pct(s.start || 0)} did in 2026.</p>`;
 }
-// Deaths from hardship since 2026 (spec population): a standing warning once they pass 0.5% of the 2026
+// Deaths from hardship since 2026 (feature population): a standing warning once they pass 0.5% of the 2026
 // population, because fewer living people also makes unemployment and going without look smaller.
 function deathsNote(m) {
   const t = m.hardship_deaths_total, s = m.hardship_deaths_share, pk = m.population_vs_peak;
@@ -53,7 +53,7 @@ function deathsNote(m) {
   return `<p class="warn">⚠ ${people(t.value)} people have died from hardship since 2026 (${pct(s.value)} of the 2026 population).${fall}`
     + ` Unemployment and the going-without shares count only the people still alive.</p>`;
 }
-// Population tiles (spec population)
+// Population tiles (feature population)
 const peopleTiles = m => m.population ? [
   tile('Population', people(m.population.value), m.population.change_1y, null),
   tile('Life expectancy', m.life_expectancy.value.toFixed(1) + ' yrs', m.life_expectancy.change_1y, true),
@@ -65,7 +65,7 @@ const peopleTiles = m => m.population ? [
 const withoutTile = (m, wo, sv) => wo && wo.value != null
   ? tile('Going without basics', pct(wo.value) + (sv && sv.value != null ? ` <small>${pct(sv.value)} severely</small>` : ''), wo.change_1y, false) : '';
 
-// Technology (spec research): each region has its own levels; the world shows the frontier.
+// Technology (feature research): each region has its own levels; the world shows the frontier.
 function techSection(level, frontier, research, gap) {
   const names = { agent: 'Agent tech', robot: 'Robot tech', production: 'Production tech' };
   const tiles = Object.keys(names).map(k => tile(names[k], f2(level[k]),
@@ -124,7 +124,7 @@ function popAvatar(pop, label, cls = 'popAv') {
     : `<span class="${cls} fallback" style="--c:${c}"></span>`;
 }
 const EXTRA_COLORS = ['#4fd1c5', '#e083c6', '#ff9f4d', '#9aa7b8'];
-// Worker pops come from the game (spec worker-pops): each sells one kind of work, mental or physical.
+// Worker pops come from the game (feature worker-pops): each sells one kind of work, mental or physical.
 const workerPops = () => (S.map && S.map.worker_pops) || [
   { pop: 'knowledge_workers', label: 'Knowledge workers', work: 'knowledge_work', kind: 'mental' },
   { pop: 'manual_workers', label: 'Manual workers', work: 'manual_work', kind: 'physical' }];
@@ -579,7 +579,7 @@ async function worldPops() {
       [{ v: r.agents_m, c: 'var(--agent)', t: 'agents' }, { v: r.robots_m, c: 'var(--robot)', t: 'robots' }], m2, people(r.agents_m + r.robots_m))).join(''); })()}`;
 }
 
-// ---------------------------------------------------------------- industry and trade treemaps (spec industry-and-trade-view)
+// ---------------------------------------------------------------- industry and trade treemaps (feature industry-and-trade-view)
 // groups: [{name, color, items: [{v, label, sub, color, title, attr}]}]; two levels, squarified
 function boxTreemap(groups, aspect = 2.6, H = 230) {
   const W = H * aspect;
@@ -654,7 +654,7 @@ async function worldTrade() {
     <p class="muted" style="font-size:12px">Blocks are regions, tiles are goods (colored by kind). Net trade at world prices.</p>`;
 }
 
-// capital goods owners hold (robot bodies for now; stockpiles of other goods later, spec stockpiling)
+// capital goods owners hold (robot bodies for now; stockpiles of other goods later, feature stockpiling)
 function buildingDetail(i, d) {
   if (!i.outputs.length) return storeDetail(i, d);
   const util = i.utilization || 0;
@@ -713,7 +713,7 @@ function buildingDetail(i, d) {
   </div>`;
 }
 
-// Warehouses (spec stockpiling): no output, only storage; built through the same construction, maintenance and repair.
+// Warehouses (feature stockpiling): no output, only storage; built through the same construction, maintenance and repair.
 function storeDetail(i, d) {
   const prog = Math.min(1, Math.max(0, i.under_construction || 0));
   const rep = Math.min(1, Math.max(0, i.repair_progress || 0));
@@ -817,7 +817,7 @@ async function worldBuildings() {
     <table class="t"><tr><th>Building</th><th>Active</th><th>Building</th><th>Derelict</th><th>Storage</th><th></th></tr>${tableRows}</table>`;
 }
 
-// ---------------------------------------------------------------- goods (spec stockpiling)
+// ---------------------------------------------------------------- goods (feature stockpiling)
 const GOOD_ICONS = { food: '🍞', clothing: '👕', household_goods: '🧺', luxury_goods: '💎', raw_materials: '🪨', chips: '💾', machines: '⚙️', robot_bodies: '🦾' };
 const GOOD_GROUPS = [['consumer', 'Consumer goods'], ['input', 'Inputs'], ['capital', 'Capital goods']];
 const weeks = v => v == null ? '–' : v > 999 ? '999+' : Number(v).toFixed(1);
@@ -898,7 +898,7 @@ async function worldGoods() {
     ${GOODS_NOTE.replace('Click a good for details.', 'Click a good for details, or a region for its goods.')}`;
 }
 
-// a page per good (spec stockpiling): stocks, this week's flows, pantries by pop, regions (world), history
+// a page per good (feature stockpiling): stocks, this week's flows, pantries by pop, regions (world), history
 function goodDetail(g, where, regions) {
   const fl = g.flows_week || {}, rb = g.robots, tw = coverTarget(g);
   const group = (GOOD_GROUPS.find(([k]) => k === g.kind) || [, ''])[1];
@@ -976,7 +976,7 @@ async function worldIndustry() {
 }
 
 // ---------------------------------------------------------------- charts
-// Charts per worker pop and kind of work follow the game's list (spec worker-pops).
+// Charts per worker pop and kind of work follow the game's list (feature worker-pops).
 const chartDefs = () => { const wp = workerPops(); return [
   { title: 'People and machines (log scale)', log: true, fmt: people, series: [
     ...wp.map(w => ({ m: `workers.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })),
@@ -1078,7 +1078,7 @@ const AFTER = {
   },
 };
 
-// ---------------------------------------------------------------- investment tab (spec owner-investment)
+// ---------------------------------------------------------------- investment tab (feature owner-investment)
 const INV_NAME = id => id === 'robots' ? 'Robots' : BUILDING_NAMES[id] || pretty(id);
 const INV_ICON = id => id === 'robots' ? '🤖' : ICONS[id] || '';
 const INV_USE = [
@@ -1285,7 +1285,7 @@ function bindControls() {
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
   $('#worldBtn').onclick = () => selectRegion(null);
 
-  $('#menuBtn').onclick = () => {           // start-of-game scenarios (spec owner-spending)
+  $('#menuBtn').onclick = () => {           // start-of-game scenarios (feature owner-spending)
     const sel = $('#scenario');
     if (sel && S.map && S.map.scenarios && sel.options.length === 1)
       S.map.scenarios.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.label; o.title = s.description; sel.appendChild(o); });
@@ -1433,7 +1433,7 @@ function popDetail(p, d) {
     m.working_share != null ? tile('Working / idle (reserve)', pct(m.working_share) + ` <small>${people(m.working_m)} / ${people(p.people_m - m.working_m)}</small>`) : '',
   ];
   h += `<div class="tiles">${tiles.join('')}</div>`;
-  if (p.households) {           // households with and without a job (spec going-without)
+  if (p.households) {           // households with and without a job (feature going-without)
     const e = p.households.employed, j = p.households.jobless;
     const cell = (x, f) => x != null ? f(x) : '–';
     h += `<h4>Households with and without a job</h4>

@@ -58,7 +58,7 @@ def r(x, n=4):
 
 
 def _at(x, ix, wts=None) -> float:
-    """A per-region value (spec research: technology is regional) for one region or several.
+    """A per-region value (feature research: technology is regional) for one region or several.
     Several regions: weighted by wts (e.g. machine counts), or the plain average."""
     x = np.asarray(x, float)
     if x.ndim == 0:
@@ -118,7 +118,7 @@ def overview(w: World, region: str | None = None) -> dict:
     split = w.rd_split.mean(0) if world else w.rd_split[i]
     research = {"split": {k: r(split[j]) for j, k in enumerate(w.T)},
                 "share_of_investment": r(h["research_share"][-1][i]) if "research_share" in h else None,
-                # spec researchers: research done against 2026, and the share of research work agents do
+                # feature researchers: research done against 2026, and the share of research work agents do
                 "units": r(h["research_units"][-1][i]) if h.get("research_units") else None,
                 "by_agents": r(h[f"machine_share.{w.cfg.works[w.cfg.rd_work]}"][-1][i])
                 if h.get(f"machine_share.{w.cfg.works[w.cfg.rd_work]}") else None}
@@ -129,7 +129,7 @@ def overview(w: World, region: str | None = None) -> dict:
                f"unemployment {m['unemployment_rate']['value']:.1%}; GDP {m['gdp']['value']:.4g} bn/week; "
                f"wellbeing {m['wellbeing']['value']:.2f}; owners take {m['owner_income_share']['value']:.0%} of income.")
     dead = m.get("hardship_deaths_total", {}).get("value")
-    if dead and dead >= 0.1:            # spec population: deaths from hardship stay in the summary
+    if dead and dead >= 0.1:            # feature population: deaths from hardship stay in the summary
         summary += (f" {dead:.4g}M people have died from hardship since 2026 "
                     f"({m['hardship_deaths_share']['value']:.1%} of the 2026 population).")
     return {**clock_info(w), "region": region, "summary": summary, "metrics": metrics, "tech": tech,
@@ -167,7 +167,7 @@ def region_detail(w: World, region: str) -> dict:
         lab = last["lab"]
         automated["agents_working_here_m"] = r(lab["agents_dep"][i])
         automated["robots_working_here_m"] = r(lab["robots_dep"][i])
-        for j, work in enumerate(c.works):     # one entry per kind of work (spec worker-pops)
+        for j, work in enumerate(c.works):     # one entry per kind of work (feature worker-pops)
             q = c.prod_w[i, j] * 1e-3
             k = c.WI[j]
             labor[work] = {"pop": c.worker_pops[j], "kind": "mental" if c.mental[j] else "physical",
@@ -197,7 +197,7 @@ def region_detail(w: World, region: str) -> dict:
             "building_efficiency": r(be),
             "maintenance_fill": r(w.maint_fill[i, b]),
             "capacity": r(cap) if c.has_lines[b] else None,     # warehouses make nothing
-            # spec stockpiling: storage each building provides, and in all (houses: households' pantries)
+            # feature stockpiling: storage each building provides, and in all (houses: households' pantries)
             "storage_per_building": r(c.storage_per_building[b]),
             "storage": r(w.buildings[i, b] * c.storage_per_building[b]),
             "storage_kind": "household" if c.is_house[b] else "commercial",
@@ -261,7 +261,7 @@ def region_detail(w: World, region: str) -> dict:
 
 
 def region_trade(w: World, i: int) -> dict | None:
-    """One region's net trade in the goods traded on the world market (spec industry-and-trade-view)."""
+    """One region's net trade in the goods traded on the world market (feature industry-and-trade-view)."""
     last = getattr(w, "last", None)
     if not last or "trade_q" not in last:
         return None
@@ -304,7 +304,7 @@ def _output_by_good(w: World, i: int) -> list[dict]:
 
 
 def trade(w: World) -> dict:
-    """Every region's net trade, for the world view (spec industry-and-trade-view)."""
+    """Every region's net trade, for the world view (feature industry-and-trade-view)."""
     c = w.cfg
     regions = []
     for i, reg in enumerate(c.regions):
@@ -329,7 +329,7 @@ GOOD_GROUPS = {"consumer": "Consumer goods", "input": "Inputs", "capital": "Capi
 
 
 def storage(w: World, ix) -> dict:
-    """Commercial and household storage of one region or several (spec stockpiling): capacity, use,
+    """Commercial and household storage of one region or several (feature stockpiling): capacity, use,
     fill, and where commercial storage is (warehouses or on-site at other buildings)."""
     st = w._storage()
     ix = np.atleast_1d(ix)
@@ -344,7 +344,7 @@ def storage(w: World, ix) -> dict:
 
 
 def goods_stock(w: World, ix) -> list:
-    """Stocks of every storable good in one region or several (spec stockpiling): owners' stock,
+    """Stocks of every storable good in one region or several (feature stockpiling): owners' stock,
     households' pantries (per pop), weeks of cover and this week's flows. robot_bodies: the idle
     bodies owners hold, and the robots at work, in millions."""
     c = w.cfg
@@ -392,14 +392,14 @@ def goods_stock(w: World, ix) -> list:
                              "unhoused_wear_per_week": r(c.tech["robots"]["unhoused_wear"]),
                              "note": "Every robot body lives in commercial storage, in service or idle. Robots in service are the "
                                      "robotic worker pops and pay running costs; idle bodies are switched off and cost nothing to "
-                                     "run. Robots without room wear out faster (spec stockpiling)."}
+                                     "run. Robots without room wear out faster (feature stockpiling)."}
         out.append(rec)
     return out
 
 
 def goods(w: World) -> dict:
     """The world's stocks of storable goods (Goods tab, world): totals and weeks of cover per good, and
-    each region's reserves and storage fill (spec stockpiling)."""
+    each region's reserves and storage fill (feature stockpiling)."""
     c = w.cfg
     allr = np.arange(c.R)
     world = goods_stock(w, allr)
@@ -421,7 +421,7 @@ def goods(w: World) -> dict:
 
 
 def investment(w: World, region: str | None = None) -> dict:
-    """Owners' investment plan this week (spec owner-investment). For a region: each option (building
+    """Owners' investment plan this week (feature owner-investment). For a region: each option (building
     types and robots) in funding order (best smoothed return first) with its return, hurdle, target,
     stock, gap, wanted and funded spending, and the money for new capital. For the world: the share
     of each region's wanted spending that was funded, per option."""
@@ -438,7 +438,7 @@ def investment(w: World, region: str | None = None) -> dict:
         return {"id": ids[o], "roi": r(roi) if np.isfinite(roi) else None, "hurdle": r(hurdle) if np.isfinite(hurdle) else None,
                 "target": r(plan["target"][i, o]), "stock": r(plan["stock"][i, o]), "gap": r(plan["gap"][i, o]),
                 "want": r(plan["want"][i, o]), "funded": r(plan["funded"][i, o]),
-                # warehouses are built first, after maintenance, outside the ranking (spec stockpiling)
+                # warehouses are built first, after maintenance, outside the ranking (feature stockpiling)
                 "first": bool(c.stock_on and o == c.warehouse_b)}
 
     if region is None:
@@ -519,7 +519,7 @@ def markets(w: World) -> dict:
             row["supply"] = r(last["S"][:, gi].sum())
             row["demand"] = r(last["D"][:, gi].sum())
         row["storable"] = bool(c.storable[gi])
-        if c.storable[gi] and w.history.get(f"stock_weeks.{g}"):     # spec stockpiling
+        if c.storable[gi] and w.history.get(f"stock_weeks.{g}"):     # feature stockpiling
             row["stock"] = r(w.stock_comm[:, gi].sum() + w.stock_hh[:, :, gi].sum())
             row["stock_weeks"] = r(w.history[f"stock_weeks.{g}"][-1][-1])
         goods.append(row)
@@ -614,7 +614,7 @@ def pops(w: World, region: str | None = None) -> dict:
     S = lambda a: float(np.asarray(a)[ix].sum())
     N = w.N[ix].sum(0)
     agents, robots = S(w.agents), S(w.robots)
-    # idle robot bodies are capital, not a pop (spec worker-pops): only robots at work count
+    # idle robot bodies are capital, not a pop (feature worker-pops): only robots at work count
     hist = w.history
     by_role = all(hist.get(k) for k in [f"machines.{n}" for n in c.machine_pops] + ["robots_idle"])
     idle_bodies = float(np.asarray(hist["robots_idle"][-1], float)[ix].sum()) if by_role else 0.0
@@ -628,7 +628,7 @@ def pops(w: World, region: str | None = None) -> dict:
         rec = {"pop": name, "label": pop_label(name), "kind": "human", "people_m": r(n), "share": r(n / total),
                "wellbeing": r(float((w.wellbeing[ix, k] * w.N[ix, k]).sum() / max(n, 1e-12))),
                "savings_per_person": _pp(S(w.M_cap) if k == CAP else S(w.M_pop[:, k]), n)}
-        ag = w.age[ix, k].sum(0)        # spec population
+        ag = w.age[ix, k].sum(0)        # feature population
         rec["age_groups"] = {"children_m": r(float(ag[0])), "working_age_m": r(float(ag[1])), "retired_m": r(float(ag[2]))}
         if k != CAP:
             rec["headcount_metric"] = f"workers.{name}"
@@ -644,13 +644,13 @@ def pops(w: World, region: str | None = None) -> dict:
                        ("Trade (logistics)", L["logistics"]), ("Machine running costs", -L["upkeep"]),
                        ("Automation tax", -L["tax_auto"]), ("Income tax", -L["tax_cap"])]
             else:
-                j = k - 1                   # worker pop k sells work j (spec worker-pops)
+                j = k - 1                   # worker pop k sells work j (feature worker-pops)
                 inc = [("Wages", L["gross"][:, j]), ("Unemployment benefit", L["ben_p"][:, k]), ("Basic income", L["ubi"][:, j]),
                        ("Philanthropy (owners' gifts)", L["gift"][:, j] if "gift" in L else 0.0),
                        ("Income tax", -L["tax_w"][:, j])]
             in_kind = (L["qprov"][ix, k] * L["pb"][ix]).sum(1) if "qprov" in L else np.zeros(len(ix))
             rec["income"] = [{"source": s, "per_person_week": _pp(S(v), n)} for s, v in inc if abs(S(v)) > 1e-12]
-            if in_kind.sum() > 1e-12:     # public services received, not money (spec government)
+            if in_kind.sum() > 1e-12:     # public services received, not money (feature government)
                 rec["income"].append({"source": "Public services (in kind)", "per_person_week": _pp(float(in_kind.sum()), n), "in_kind": True})
             rec["income_per_person_week"] = _pp(S(L["net"][:, k]), n)
             got = L["qc"][ix, k] * L["F"][ix]                       # (r, G) units actually received
@@ -678,7 +678,7 @@ def pops(w: World, region: str | None = None) -> dict:
             rec["needs"] = {"basic": r(float((t[:, 0] * L["fill_basic"][ix] * wts).sum())),
                             "everyday": r(float((t[:, 1] * L["fill_every"][ix] * wts).sum())),
                             "luxury": r(float((t[:, 2] * wts).sum()))}
-            if "hh_groups" in L:            # households with and without a job (spec going-without)
+            if "hh_groups" in L:            # households with and without a job (feature going-without)
                 ppl = L["hh_groups"]["people"][ix, k]                 # (r, [employed, jobless])
                 wo, sv = L["hh_without"][ix, k], L["hh_severe"][ix, k]
                 rec["going_without"] = r(float((ppl * wo).sum() / max(ppl.sum(), 1e-12)))
@@ -721,7 +721,7 @@ def pops(w: World, region: str | None = None) -> dict:
                           "note": ("Agents carry their owners' technology and do mental work wherever in the world it pays best; "
                                    "they are counted where their owners live." if agent else
                                    "Robots do physical work in the region where they are built, with its robot technology.")}
-        if working is not None:         # agents: the role's members at work, the rest idle (spec worker-pops)
+        if working is not None:         # agents: the role's members at work, the rest idle (feature worker-pops)
             rec["machine"]["working_m"] = r(working)
             rec["machine"]["working_share"] = r(working / count) if count > 1e-12 else None
         if not has:
@@ -744,7 +744,7 @@ def pops(w: World, region: str | None = None) -> dict:
     if by_role:                         # otherwise (no machine-pop history yet) one record per kind
         last_of = lambda k: np.asarray(hist[k][-1], float)[: c.R][ix]
         for j, name in enumerate(c.machine_pops):
-            if c.phi_cap[j] == 0:       # human-only work has no machine pop (spec human-only-work)
+            if c.phi_cap[j] == 0:       # human-only work has no machine pop (feature human-only-work)
                 continue
             label = ("Agentic " if c.mental[j] else "Robotic ") + pop_label(c.worker_pops[j]).lower()
             size = last_of(f"machines.{name}")

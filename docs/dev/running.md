@@ -8,7 +8,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## Build the wiki
 ```sh
-.venv/bin/python tools/gen_docs.py     # writes docs/reference/ and docs/specs/
+.venv/bin/python tools/gen_docs.py     # writes docs/reference/ and docs/features/
 .venv/bin/mkdocs build                 # writes site/, served by the game at /wiki
 .venv/bin/mkdocs serve                 # or: live preview on http://localhost:8000
 ```
@@ -37,7 +37,7 @@ All test suites are written in Gherkin (`tests/features/*.feature`, run via `pyt
 - `tests/features/report.feature` (`tests/test_report.py`): run report Markdown/JSON generation, size cap, resolutions, and automatic checks.
 - `tests/features/game.feature` (`tests/test_game.py`): game stepping, atomic lever-batch validation, and concurrent dashboard reads.
 - `tests/features/server.feature` (`tests/test_server.py`): the server reports its code version (`/api/version`) and restarts itself with the same command (`/api/restart`).
-- `tests/features/docs.feature` (`tests/test_docs.py`): every lever is explained on the [Levers](../playing/levers.md) page, every indicator has a description in `data/metrics.yaml` (and every description still matches an indicator), every API route is on the [API](api.md) page, and the wiki builds with `mkdocs build --strict` (no broken links, no missing pages in the navigation, and no page, such as a new spec, left out of it).
+- `tests/features/docs.feature` (`tests/test_docs.py`): every lever is explained on the [Levers](../playing/levers.md) page, every indicator has a description in `data/metrics.yaml` (and every description still matches an indicator), every API route is on the [API](api.md) page, and the wiki builds with `mkdocs build --strict` (no broken links, no missing pages in the navigation, and no page, such as a new feature, left out of it).
 
 ## Batch runs
 ```sh
@@ -45,7 +45,7 @@ All test suites are written in Gherkin (`tests/features/*.feature`, run via `pyt
 ```
 writes `indicators.csv`, `events.json`, `summary.txt` and `overview.png` for a headless 2026–2050 run.
 
-Add `--report` to also write the [run report](../specs/run-report.md) as `report.md` and `report.json`, and `--resolution quarter` (or `month`, `week`) for more detail than the default yearly tables.
+Add `--report` to also write the [run report](../features/run-report.md) as `report.md` and `report.json`, and `--resolution quarter` (or `month`, `week`) for more detail than the default yearly tables.
 
 ## Deploy to the Steam Deck
 The game runs in `~/automation-sim` on the Deck, a git checkout with its own Python virtual environment, as the systemd user service `automation-sim.service` (`deploy/automation-sim.service`; restarts on failure; user lingering is enabled). Port 3000 on the Deck belongs to the agent's own dashboard.

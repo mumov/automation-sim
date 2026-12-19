@@ -8,7 +8,7 @@
 #            rescales them per region so the start matches each region's workforce.
 #   A building with several outputs (factory) chooses its output mix.
 #   storage_per_building: storage (bn units of any storable good) each operational building
-#            provides (spec stockpiling). Houses give household storage (pantries); every other
+#            provides (feature stockpiling). Houses give household storage (pantries); every other
 #            building gives commercial storage (owners' stocks): on-site stores of a few weeks of
 #            output, and warehouses, which make nothing and only store.
 #            A warehouse's unit_capacity is its storage, and its build_cost is per unit of storage.
@@ -61,7 +61,7 @@ buildings:
     outputs:
       clothing: {raw_materials: 0.25, energy: 0.05, manual_work: 0.30, knowledge_work: 0.05, machines: 0.05}
       household_goods: {raw_materials: 0.24, chips: 0.08, energy: 0.05, manual_work: 0.22, knowledge_work: 0.07, machines: 0.05}   # incl. electronics (25:12 blend)
-      luxury_goods: {raw_materials: 0.15, energy: 0.03, artisan_work: 0.35, manual_work: 0.05, knowledge_work: 0.10, machines: 0.02}   # craft-heavy (spec consumer-goods)
+      luxury_goods: {raw_materials: 0.15, energy: 0.03, artisan_work: 0.35, manual_work: 0.05, knowledge_work: 0.10, machines: 0.02}   # craft-heavy (feature consumer-goods)
       machines: {raw_materials: 0.25, chips: 0.08, energy: 0.05, manual_work: 0.22, knowledge_work: 0.12, machines: 0.03}
       robot_bodies: {raw_materials: 0.15, chips: 0.20, energy: 0.04, manual_work: 0.15, knowledge_work: 0.15, machines: 0.05}
   medical_centre:
@@ -70,7 +70,7 @@ buildings:
     depreciation: 0.00068
     storage_per_building: 0.1
     outputs:
-      health_care: {service_work: 0.45, knowledge_work: 0.05, manual_work: 0.05, energy: 0.03, household_goods: 0.10, compute: 0.02}   # admin 0.05, janitors/repairs 0.05 (spec human-only-work)
+      health_care: {service_work: 0.45, knowledge_work: 0.05, manual_work: 0.05, energy: 0.03, household_goods: 0.10, compute: 0.02}   # admin 0.05, janitors/repairs 0.05 (feature human-only-work)
   # Not in the original sector list: retail, hospitality, finance, education...
   # Most human jobs are here, so the economy needs it to absorb the workforce.
   service_hub:

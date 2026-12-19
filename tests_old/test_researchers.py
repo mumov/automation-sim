@@ -1,4 +1,4 @@
-"""Step definitions for tests/features/researchers.feature (pytest-bdd, spec research)."""
+"""Step definitions for tests/features/researchers.feature (pytest-bdd, feature research)."""
 import numpy as np
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when

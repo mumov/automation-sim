@@ -11,7 +11,7 @@ import yaml
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 # Human pops: owners first (column 0 of the pop arrays), then the worker pops in the order of
-# `workers` in data/pops.yaml (spec worker-pops). Owners sell no work and stay special.
+# `workers` in data/pops.yaml (feature worker-pops). Owners sell no work and stay special.
 CAP = 0
 
 # Millions (people / robots / agents) x credits per unit -> billions of credits.
@@ -35,7 +35,7 @@ class Config:
         h = hashlib.sha256()
         for name in self.FILES:
             h.update((data_dir / f"{name}.yaml").read_bytes())
-        # start-of-game scenarios (spec owner-spending): named overrides of params, fixed for the game
+        # start-of-game scenarios (feature owner-spending): named overrides of params, fixed for the game
         self.scenarios = raw["params"].get("scenarios") or {}
         self.scenario = scenario or None
         if self.scenario:
@@ -52,7 +52,7 @@ class Config:
         self.ri = {r: i for i, r in enumerate(self.regions)}
         self.population = np.array([r["population"] for r in raw["regions"]["regions"]], float)
         rr = raw["regions"]["regions"]
-        self.age_shares = np.array([r["age_shares"] for r in rr], float)        # 0-19 / 20-64 / 65+ (spec population)
+        self.age_shares = np.array([r["age_shares"] for r in rr], float)        # 0-19 / 20-64 / 65+ (feature population)
         self.birth_rate = np.array([r["birth_rate"] for r in rr], float) / 1000  # per person a year
         self.death_rate = np.array([r["death_rate"] for r in rr], float) / 1000
         self.life_expectancy = np.array([r["life_expectancy"] for r in rr], float)
@@ -66,7 +66,7 @@ class Config:
         self.gi = {g: i for i, g in enumerate(self.goods)}
         self.is_global = np.array([g["scope"] == "global" for g in goods])
         self.good_kind = [g["kind"] for g in goods]
-        # spec stockpiling: physical goods that can be held in stock, and their weekly spoilage
+        # feature stockpiling: physical goods that can be held in stock, and their weekly spoilage
         self.storable = np.array([bool(g.get("storable", False)) for g in goods])
         self.spoilage = np.array([float(g.get("spoilage", 0.0)) if g.get("storable") else 0.0 for g in goods])
         # storable consumer goods: the ones households keep in their pantries
@@ -86,7 +86,7 @@ class Config:
         self.unit_capacity = np.array([b[x]["unit_capacity"] for x in self.buildings], float)
         self.unit_build_cost = self.unit_capacity * self.build_cost
         self.depreciation = np.array([b[x]["depreciation"] for x in self.buildings], float)
-        # spec stockpiling: storage each operational building provides; houses hold households' pantries
+        # feature stockpiling: storage each operational building provides; houses hold households' pantries
         self.storage_per_building = np.array([float(b[x].get("storage_per_building", 0.0)) for x in self.buildings])
         self.house_b = self.buildings.index("house") if "house" in self.buildings else None
         self.warehouse_b = self.buildings.index("warehouse") if "warehouse" in self.buildings else None
@@ -119,7 +119,7 @@ class Config:
         arr = lambda k: np.array(p[k], float)
         self.capitalist_share = arr("capitalist_share")
         self.unemployed_share = arr("unemployed_share")
-        self.undernourished = arr("undernourished")   # 2026 share going without basic needs (spec going-without)
+        self.undernourished = arr("undernourished")   # 2026 share going without basic needs (feature going-without)
         self.participation = arr("participation")
         self.agents0 = arr("agents")
         self.robots0 = arr("robots")
@@ -138,7 +138,7 @@ class Config:
         for g, v in n["luxury"].items():
             self.luxury[self.gi[g]] = v
         self.luxury /= self.luxury.sum()
-        # comfort (spec consumer-goods): the first `multiple` x the needs basket above needs buys
+        # comfort (feature consumer-goods): the first `multiple` x the needs basket above needs buys
         # more of ordinary goods; only spending beyond it buys the luxury mix
         cf = n.get("comfort") or {"multiple": 0.0, "weights": {}}
         self.comfort_multiple = float(cf["multiple"])
@@ -164,13 +164,13 @@ class Config:
         self.savings = np.array([0.0] + [sav[p] for p in self.worker_pops], float)
         inv = self.params["investment"]
         self.rd_work = self.works.index(inv["rd_work"])          # the work research buys
-        self.rd_support = self.works.index(inv["rd_support_work"])   # the support work it buys (spec researchers)
+        self.rd_support = self.works.index(inv["rd_support_work"])   # the support work it buys (feature researchers)
         self.rd_gdp_share = np.array(inv["rd_gdp_share"], float)   # 2026 R&D spending / GDP, per region
         self._check_pop_keys(n)
         self._load_stockpiling()
 
     def _load_stockpiling(self):
-        """Stock parameters (spec stockpiling): per-good weeks become arrays over goods (0 elsewhere)."""
+        """Stock parameters (feature stockpiling): per-good weeks become arrays over goods (0 elsewhere)."""
         sp = dict(self.params.get("stockpiling") or {})
         self.stock_on = bool(sp.get("enabled", False))
         self.stock = sp
@@ -199,7 +199,7 @@ class Config:
         self.init_weeks_hh = weeks("init_weeks_hh", self.pantry)
 
     def _load_workers(self, raw):
-        """Worker pops, each selling one kind of work (spec worker-pops)."""
+        """Worker pops, each selling one kind of work (feature worker-pops)."""
         wk = raw["pops"]["workers"]
         self.worker_pops = list(wk)
         self.NW = len(self.worker_pops)
@@ -231,7 +231,7 @@ class Config:
         assert np.allclose(share.sum(1), 1.0) and (share >= 0).all(), "worker shares add up to 1"
         self.worker_share = share
         self.difficulty = np.array([float(wk[p].get("difficulty", 1.0)) for p in self.worker_pops])
-        # ceiling of machine capability per machine pop (spec human-only-work): tech.<machine>.phi_max_by_pop
+        # ceiling of machine capability per machine pop (feature human-only-work): tech.<machine>.phi_max_by_pop
         # names worker pops whose work machines can do only up to that share (0 = human-only work)
         self.phi_cap = np.ones(self.NW)
         for m, mach in ((True, "agents"), (False, "robots")):
@@ -244,7 +244,7 @@ class Config:
         self.retrain_in = np.array([float(wk[p]["retrain_in"]) for p in self.worker_pops])
 
     def _check_pop_keys(self, needs):
-        """Every setting keyed by pop names every human pop (spec worker-pops)."""
+        """Every setting keyed by pop names every human pop (feature worker-pops)."""
         want = set(self.pop_types)
         tax = self.lever_defs["income_tax"]
         checks = {"levers income_tax keys": set(tax["keys"]), "levers income_tax default": set(tax["default"]),

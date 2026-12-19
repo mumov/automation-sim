@@ -2,7 +2,7 @@ Feature: Stockpiling and warehouses
   Owners hold commercial stocks of the eight storable goods in warehouses and on-site storage,
   households keep pantries of the four storable consumer goods in their houses, and the robot
   fleet is owners' stock of robot_bodies: every robot takes commercial storage, in service or idle. Stocks buffer
-  shortages and income drops, spoil, respect storage, and conserve money and robot bodies (spec stockpiling).
+  shortages and income drops, spoil, respect storage, and conserve money and robot bodies (feature stockpiling).
 
   Scenario: 2026 starts with modest stocks and warehouses sized to fill commercial storage to target
     Given a newly calibrated 2026 world

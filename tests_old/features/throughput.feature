@@ -1,7 +1,7 @@
 Feature: Upstream automation throughput scaling
   Verifies that eligible upstream production lines gain throughput with
   automation while respecting labor limits, and reports throughput in the
-  industry view (spec buildings).
+  industry view (feature buildings).
 
   Scenario: Throughput scales with prior automation only on eligible lines and stays flat while frozen
     Given a newly initialized 2026 world before warmup

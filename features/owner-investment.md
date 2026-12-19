@@ -13,13 +13,13 @@ Owners now invest the way firms plan capacity. Each option has a **target stock*
 ### Model
 Tick phase: the investment plan in the owners' budget step (`World._invest_plan`), from 2026. Each week, for each region:
 
-1. **Budget (unchanged).** Owners' investment money is `owner_investment` (65%) of their smoothed net income, capped by what remains after planned consumption. Cash above the liquidity buffer can backstop maintenance; the pre-game settle-in retains its cash-draw calibration rule. All orders also obey the shared actual-income/cash constraint in [owner spending](owner-spending.md). **R&D** is taken first (spec research) and **maintenance** of operational buildings second (spec buildings). What remains is the money for new capital, `M`.
+1. **Budget (unchanged).** Owners' investment money is `owner_investment` (65%) of their smoothed net income, capped by what remains after planned consumption. Cash above the liquidity buffer can backstop maintenance; the pre-game settle-in retains its cash-draw calibration rule. All orders also obey the shared actual-income/cash constraint in [owner spending](owner-spending.md). **R&D** is taken first (feature research) and **maintenance** of operational buildings second (feature buildings). What remains is the money for new capital, `M`.
 
 2. **Options.** Every building type, plus robots.
 
 3. **Target stock per building type.** Owners plan for the demand their buildings face, not the capital they already have. At the end of each week (`World._track_demand`) each production line's **need**, in capacity units, is the larger of two signals:
    - **Unmet demand:** the line's output × demand ÷ supply of its good. That is the region's own market for regional goods, and the world market for global goods (so each region gets a share in proportion to its output). The ratio counts at most `demand_ratio_max`.
-   - **Demand held back by high prices:** where capacity is short, the price rises until demand fits, so demand ÷ supply stays at 1 even though the line earns far above normal. Owners then want the utilization their supply curve asks for at today's margin, `calibration_utilization + supply_slope · (margin − normal margin)`, without the 100% ceiling, up to `expand_max` (the same curve that sets utilization, spec buildings).
+   - **Demand held back by high prices:** where capacity is short, the price rises until demand fits, so demand ÷ supply stays at 1 even though the line earns far above normal. Owners then want the utilization their supply curve asks for at today's margin, `calibration_utilization + supply_slope · (margin − normal margin)`, without the 100% ceiling, up to `expand_max` (the same curve that sets utilization, feature buildings).
 
    The need is divided by the line's productivity and smoothed (`demand_smoothing`), together with its weekly growth trend (`trend_smoothing`, at most ±`trend_max` a week). Then:
    ```
@@ -29,7 +29,7 @@ Tick phase: the investment plan in the owners' budget step (`World._invest_plan`
 
 4. **Target robots.** The robots that could be deployed profitably on automatable physical work at planned output (the labor step's deployable robots: work where a robot earns more than its running cost).
 
-   **Target warehouses** ([spec stockpiling](stockpiling.md)). Warehouses make nothing, so their target is the storage owners' stocks need, the whole robot fleet included: enough warehouses for commercial storage to be `warehouse_target_fill` (75%) full, after the on-site storage of other buildings. They are funded first, right after maintenance, outside the ranking and without a hurdle: storage is built as the stocks need it, not as an investment decision.
+   **Target warehouses** ([feature stockpiling](stockpiling.md)). Warehouses make nothing, so their target is the storage owners' stocks need, the whole robot fleet included: enough warehouses for commercial storage to be `warehouse_target_fill` (75%) full, after the on-site storage of other buildings. They are funded first, right after maintenance, outside the ranking and without a hurdle: storage is built as the stocks need it, not as an investment decision.
 
 5. **Gaps and wanted spending.**
    ```
@@ -37,9 +37,9 @@ Tick phase: the investment plan in the owners' budget step (`World._invest_plan`
    want[b]  = gap_close_per_week · gap[b] · construction points per building · price
    want[R]  = min(retire_rate · robots + gap_close_per_week · gap[R], free storage room in robots + retire_rate · robots) · body cost · price
    ```
-   The CP bought for a building type repair its derelicts first, as before (spec buildings).
+   The CP bought for a building type repair its derelicts first, as before (feature buildings).
 
-6. **Hurdle.** Wanted spending is scaled by `clip((roi_s − roi0) / hurdle_band + 1, 0, 1)`: full at or above the option's normal return, fading to zero `hurdle_band` below it, so there is no knife-edge. `roi_s` is the smoothed return already computed, and `roi0` the return at calibration (robots: the capital-weighted average building return). Robots' return is what the **next robot bought** earns after the automation tax at the best work that still has room, minus running cost and **rent** for its storage space, per body bought; with no room left the next robot would sit idle and earns nothing (it also pays no running cost). Rent = `storage_per_robot` × warehouse cost per unit of space × (warehouse depreciation + the warehouses' normal return a week), so robots are bought where they pay for their housing too ([spec stockpiling](stockpiling.md)).
+6. **Hurdle.** Wanted spending is scaled by `clip((roi_s − roi0) / hurdle_band + 1, 0, 1)`: full at or above the option's normal return, fading to zero `hurdle_band` below it, so there is no knife-edge. `roi_s` is the smoothed return already computed, and `roi0` the return at calibration (robots: the capital-weighted average building return). Robots' return is what the **next robot bought** earns after the automation tax at the best work that still has room, minus running cost and **rent** for its storage space, per body bought; with no room left the next robot would sit idle and earns nothing (it also pays no running cost). Rent = `storage_per_robot` × warehouse cost per unit of space × (warehouse depreciation + the warehouses' normal return a week), so robots are bought where they pay for their housing too ([feature stockpiling](stockpiling.md)).
 
 7. **Funding: best return first.** Options are sorted by smoothed return, highest first. Each is funded up to its wanted spending until `M` runs out; the last one is funded in part. This is the **best-first plan**.
 

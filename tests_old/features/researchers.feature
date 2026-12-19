@@ -1,6 +1,6 @@
 Feature: Researchers and research work
   Researchers are their own mental worker pop performing research work
-  (spec research). These scenarios verify 2026 calibration and R&D spending,
+  (feature research). These scenarios verify 2026 calibration and R&D spending,
   agents automating research before general office work, research output
   growth and downstream technology progress, and post-automation stability.
 

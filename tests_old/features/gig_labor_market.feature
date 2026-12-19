@@ -1,7 +1,7 @@
 Feature: Gig labor market and gradual switching
   Work is bought by the hour and every weekly move, human or machine, follows one rule: the share
   of a pool that moves is min(sensitivity x relative gain, max_share), a quarter a week at most. Robots live in commercial storage,
-  and owners count its rent in what a robot earns (spec worker-pops, spec stockpiling).
+  and owners count its rent in what a robot earns (feature worker-pops, feature stockpiling).
 
   Scenario: One rule for every move
     Given the switching sensitivity from the parameters

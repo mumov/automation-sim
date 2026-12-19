@@ -1,4 +1,4 @@
-# Draft examples for review against specs/negotiated-wages.md
+# Draft examples for review against features/negotiated-wages.md
 Feature: Negotiating an hour of work
 
   Scenario: Compatible offers share the difference

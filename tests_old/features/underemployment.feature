@@ -2,7 +2,7 @@ Feature: Underemployment, quitting and rejoining
   Work is bought by the hour: nobody is fired, the hours there are are shared over each pop's
   roster, workers quit when the benefit pays more than a full week's wage and rejoin when the wage
   pays more (at most a quarter of a pool a week), and the unemployment benefit pays for unworked time, on a roster or off it
-  (spec worker-pops).
+  (feature worker-pops).
 
   Scenario: Working never pays less than the benefit while a full week's wage beats it
     Given the baseline at year 5
