@@ -34,13 +34,17 @@ workers:
   knowledge_workers:
     work: knowledge_work
     kind: mental
-    share: [0.1409, 0.1320, 0.0808, 0.0290, 0.0523, 0.0202, 0.0514]   # 2026 knowledge workers minus researchers and those now service workers (tools/derive_human_only_pops.py)
-    output_per_worker: [1900, 1350, 650, 180, 420, 140, 650]
+    # 2026 ILOSTAT modelled estimates (EMP_2EMP_SEX_OCU_NB_A): ISCO-08 groups 1-4
+    # (managers, professionals, technicians, clerical) minus researchers and human-facing
+    # health/education professionals (~20% of ISCO 1-4, kept in service_workers).
+    share: [0.4780, 0.4238, 0.1720, 0.1125, 0.2392, 0.0822, 0.2353]
+    output_per_worker: [1520, 1107, 585, 171, 378, 133, 585]
     difficulty: 1.0
     retrain_in: 0.003
   manual_workers:
     work: manual_work
     kind: physical
+    # 2026 ILOSTAT ISCO-08 groups 6-9 (agriculture, trades, operators, elementary) minus artisans
     share: rest
     output_per_worker: [850, 650, 300, 70, 190, 55, 260]
     difficulty: 1.0
@@ -51,15 +55,14 @@ workers:
     # UNESCO / OECD researchers per 1,000 employed, rounded (NA ~10, EU ~9, EA ~4, SA ~0.3,
     # LatAm ~0.8, Africa ~0.2, MENA ~1.5); taken out of knowledge_workers' share
     share: [0.010, 0.009, 0.004, 0.0003, 0.0008, 0.0002, 0.0015]
-    output_per_worker: [2470, 1755, 845, 234, 546, 182, 845]   # 1.3x knowledge workers
+    output_per_worker: [2470, 1755, 845, 234, 546, 182, 845]   # 1.3x senior knowledge workers
     difficulty: 0.45               # agents can do research earlier than office work: ~26% of it in 2026, 96% ~3 years before office work (tuned)
     retrain_in: 0.0005             # the hardest work to enter
-  service_workers:                 # feature human-only-work: everyone serving customers in health care and services
-    work: service_work             # (nurses, carers, shop and hospitality staff; for now also doctors, teachers, lawyers)
+  service_workers:                 # feature human-only-work: customer- and patient-facing work
+    work: service_work             # (ISCO-08 group 5 retail/hospitality/care + human-facing health & education professionals)
     kind: physical                 # robots can do up to 80% of it (tech.yaml robots.phi_max_by_pop)
-    # carved out of knowledge and manual workers with the work that moved (tools/derive_human_only_pops.py)
-    share: [0.4279, 0.3810, 0.3475, 0.2984, 0.3277, 0.2916, 0.3386]
-    output_per_worker: [1412, 997, 416, 89, 258, 67, 372]   # cost-preserving blend of the wages they bring
+    share: [0.2700, 0.2672, 0.1680, 0.1682, 0.2870, 0.2146, 0.2582]
+    output_per_worker: [1129, 816, 364, 84, 222, 60, 324]   # blend of ISCO 5 (~0.95x manual) and health/edu professionals
     difficulty: 1.0
     retrain_in: 0.003              # about as hard to enter as office work
   artisans:                        # feature human-only-work: craft work in luxury goods, never done by machines

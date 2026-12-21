@@ -19,7 +19,7 @@ buildings:
     depreciation: 0.00068
     storage_per_building: 0.25
     outputs:
-      food: {manual_work: 0.30, knowledge_work: 0.03, energy: 0.08, machines: 0.07, raw_materials: 0.08}
+      food: {manual_work: 0.28, knowledge_work: 0.05, energy: 0.08, machines: 0.07, raw_materials: 0.08}
   mine:
     build_cost: 150
     unit_capacity: 0.3
@@ -27,7 +27,7 @@ buildings:
     storage_per_building: 0.6
     throughput_max: 1.5
     outputs:
-      raw_materials: {manual_work: 0.25, knowledge_work: 0.03, energy: 0.15, machines: 0.10}
+      raw_materials: {manual_work: 0.23, knowledge_work: 0.05, energy: 0.15, machines: 0.10}
   power_plant:
     build_cost: 300
     unit_capacity: 0.25
@@ -35,7 +35,7 @@ buildings:
     storage_per_building: 0.1
     throughput_max: 1.5
     outputs:
-      energy: {raw_materials: 0.30, manual_work: 0.12, knowledge_work: 0.04, machines: 0.06}
+      energy: {raw_materials: 0.30, manual_work: 0.10, knowledge_work: 0.06, machines: 0.06}
   chip_fab:
     build_cost: 250
     unit_capacity: 0.15
@@ -43,7 +43,7 @@ buildings:
     storage_per_building: 0.3
     throughput_max: 1.5
     outputs:
-      chips: {raw_materials: 0.10, energy: 0.10, knowledge_work: 0.20, manual_work: 0.10, machines: 0.15}
+      chips: {raw_materials: 0.10, energy: 0.10, knowledge_work: 0.22, manual_work: 0.08, machines: 0.15}
   data_centre:
     build_cost: 150
     unit_capacity: 0.15
@@ -59,18 +59,18 @@ buildings:
     storage_per_building: 1.0
     throughput_max: {machines: 1.5}
     outputs:
-      clothing: {raw_materials: 0.25, energy: 0.05, manual_work: 0.30, knowledge_work: 0.05, machines: 0.05}
-      household_goods: {raw_materials: 0.24, chips: 0.08, energy: 0.05, manual_work: 0.22, knowledge_work: 0.07, machines: 0.05}   # incl. electronics (25:12 blend)
+      clothing: {raw_materials: 0.25, energy: 0.05, manual_work: 0.26, knowledge_work: 0.09, machines: 0.05}
+      household_goods: {raw_materials: 0.24, chips: 0.08, energy: 0.05, manual_work: 0.18, knowledge_work: 0.11, machines: 0.05}   # incl. electronics (25:12 blend)
       luxury_goods: {raw_materials: 0.15, energy: 0.03, artisan_work: 0.35, manual_work: 0.05, knowledge_work: 0.10, machines: 0.02}   # craft-heavy (feature consumer-goods)
-      machines: {raw_materials: 0.25, chips: 0.08, energy: 0.05, manual_work: 0.22, knowledge_work: 0.12, machines: 0.03}
-      robot_bodies: {raw_materials: 0.15, chips: 0.20, energy: 0.04, manual_work: 0.15, knowledge_work: 0.15, machines: 0.05}
+      machines: {raw_materials: 0.25, chips: 0.08, energy: 0.05, manual_work: 0.18, knowledge_work: 0.16, machines: 0.03}
+      robot_bodies: {raw_materials: 0.15, chips: 0.20, energy: 0.04, manual_work: 0.12, knowledge_work: 0.18, machines: 0.05}
   medical_centre:
     build_cost: 150
     unit_capacity: 0.35
     depreciation: 0.00068
     storage_per_building: 0.1
     outputs:
-      health_care: {service_work: 0.45, knowledge_work: 0.05, manual_work: 0.05, energy: 0.03, household_goods: 0.10, compute: 0.02}   # admin 0.05, janitors/repairs 0.05 (feature human-only-work)
+      health_care: {service_work: 0.30, knowledge_work: 0.20, manual_work: 0.05, energy: 0.03, household_goods: 0.10, compute: 0.02}   # bedside care 0.30, diagnostics/admin 0.20, janitors/repairs 0.05
   # Not in the original sector list: retail, hospitality, finance, education...
   # Most human jobs are here, so the economy needs it to absorb the workforce.
   service_hub:
@@ -79,7 +79,7 @@ buildings:
     depreciation: 0.00068
     storage_per_building: 0.1
     outputs:
-      services: {service_work: 0.50, knowledge_work: 0.05, manual_work: 0.05, energy: 0.03, household_goods: 0.06, compute: 0.03}
+      services: {service_work: 0.22, knowledge_work: 0.33, manual_work: 0.05, energy: 0.03, household_goods: 0.06, compute: 0.03}
   construction_yard:
     build_cost: 60
     unit_capacity: 0.4
@@ -87,7 +87,7 @@ buildings:
     storage_per_building: 0.2
     throughput_max: 1.5
     outputs:
-      construction_points: {raw_materials: 0.30, machines: 0.10, energy: 0.05, manual_work: 0.30, knowledge_work: 0.05}
+      construction_points: {raw_materials: 0.30, machines: 0.10, energy: 0.05, manual_work: 0.27, knowledge_work: 0.08}
   house:
     build_cost: 700
     unit_capacity: 0.4
