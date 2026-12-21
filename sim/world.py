@@ -278,6 +278,21 @@ class World:
         nonlab = ~c.is_labor
         A[:, :, nonlab] *= prod_f[:, None, None]
         A[:, :, c.WG] *= self.sigma[:, None, :]
+        mech = c.tech.get("mechanization")
+        if mech and np.any(c.line_mechanization_max > 0.0):
+            g_mw = c.gi.get("manual_work")
+            g_mach = c.gi.get("machines")
+            g_en = c.gi.get("energy")
+            if g_mw is not None:
+                t_max = float(c.tech["tracks"]["production"]["t_max"])
+                frac = np.clip((self.T["production"] - 1.0) / max(t_max - 1.0, 1e-12), 0.0, 1.0) ** float(mech.get("exp", 1.0))
+                m = frac[:, None] * c.line_mechanization_max[None, :]
+                saved = m * A[:, :, g_mw]
+                A[:, :, g_mw] -= saved
+                if g_mach is not None:
+                    A[:, :, g_mach] += saved * float(mech.get("machines_ratio", 0.0)) * prod_f[:, None]
+                if g_en is not None:
+                    A[:, :, g_en] += saved * float(mech.get("energy_ratio", 0.0)) * prod_f[:, None]
         return A
 
     def _building_efficiency(self, frozen: bool = False) -> np.ndarray:

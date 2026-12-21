@@ -94,8 +94,10 @@ class Config:
         self.lines: list[tuple[str, str]] = []
         rows = []
         tmax_rows = []
+        mmax_rows = []
         for bname in self.buildings:
             tmax_cfg = b[bname].get("throughput_max", 1.0)
+            mmax_cfg = b[bname].get("mechanization_max", 0.0)
             for out, recipe in b[bname]["outputs"].items():
                 self.lines.append((bname, out))
                 row = np.zeros(self.G)
@@ -104,9 +106,12 @@ class Config:
                 rows.append(row)
                 tmax = float(tmax_cfg.get(out, 1.0)) if isinstance(tmax_cfg, dict) else float(tmax_cfg)
                 tmax_rows.append(tmax)
+                mmax = float(mmax_cfg.get(out, 0.0)) if isinstance(mmax_cfg, dict) else float(mmax_cfg)
+                mmax_rows.append(mmax)
         self.L = len(self.lines)
         self.A0 = np.array(rows)  # (L, G) inputs per unit output
         self.line_throughput_max = np.array(tmax_rows, float)
+        self.line_mechanization_max = np.array(mmax_rows, float)
         self.line_building = np.array([self.buildings.index(bn) for bn, _ in self.lines])
         self.line_output = np.array([self.gi[g] for _, g in self.lines])
         self.multi_output = np.array([len(b[bn]["outputs"]) > 1 for bn, _ in self.lines])

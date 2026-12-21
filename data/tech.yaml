@@ -60,3 +60,11 @@ spillover_per_year: 0.2
 # and increases output per building complex by T^production_capacity_exp (feature buildings).
 production_input_exp: -0.3
 production_capacity_exp: 0.09
+
+# Industrial mechanization: as production tech rises from 1 to t_max, eligible
+# production lines (mechanization_max in buildings.yaml) substitute heavy
+# machinery (machines) and energy for manual_work. At T = 1 (2026) mechanization is 0.
+mechanization:
+  exp: 0.7               # progress curve: ((T - 1) / (t_max - 1)) ^ exp
+  machines_ratio: 0.45   # units of machines added per 1 unit of manual_work replaced (at T = 1)
+  energy_ratio: 0.20     # units of energy added per 1 unit of manual_work replaced (at T = 1)
