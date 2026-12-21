@@ -8,7 +8,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ## Build the wiki
 ```sh
-.venv/bin/python tools/gen_docs.py     # writes docs/reference/ and docs/features/
+.venv/bin/python tools/gen_docs.py     # writes docs/reference/ and docs/features/index.md
 .venv/bin/mkdocs build                 # writes site/, served by the game at /wiki
 .venv/bin/mkdocs serve                 # or: live preview on http://localhost:8000
 ```
@@ -22,21 +22,12 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Scenarios tagged `@calibration` check that the baseline tells the story it was tuned to tell (when automation takes off, how many die of hardship). They are expected to need updating when the model is rebalanced; a failure there means the story changed, not that a rule broke. The game has no saves, so features need no save or migration tests.
 
-All test suites are written in Gherkin (`tests/features/*.feature`, run via `pytest-bdd`) and published to the wiki's [Test scenarios](../reference/scenarios.md) page so they can be read without opening code:
+All active test suites are written in Gherkin (`tests/features/*.feature`, run via `pytest-bdd`) and published to the wiki's [Test scenarios](../reference/scenarios.md) page so they can be read without opening code. See [Testing philosophy](testing-philosophy.md) for how isolated tests are written and how legacy suites in `tests_old/` are being migrated domain by domain.
 
-- `tests/features/policy.feature` (`tests/test_policy.py`): readable policy scenarios (minimum wage pulling robot research, unemployment benefits reducing hardship, automation tax slowing robots, regional agent-tax competition, phased automation tax + UBI).
-- `tests/features/fiscal.feature` (`tests/test_fiscal.py`): government financing limits, weekly budget reconciliation, interest arrears and reserve loans, and `/api/state/budget`.
-- `tests/features/researchers.feature` (`tests/test_researchers.py`): readable researcher scenarios (2026 calibration, regional R&D spending, research automating before office work, research output growth and downstream tech progress, and post-automation stability).
-- `tests/features/sim.feature` (`tests/test_sim.py`): core simulation invariants — full run, exact money conservation, no NaN or negative values (buildings included, every week), calm start, automation takeoff, determinism, lever validation, wages and minimum-wage floor, research spillover, hardship and population dynamics, and trade balance.
-- `tests/features/worker_pops.feature` (`tests/test_worker_pops.py`): data-driven worker pops (adding a new pop in YAML only), retraining rules, and capability difficulty.
-- `tests/features/underemployment.feature` (`tests/test_underemployment.py`): the benefit pays for idle time like joblessness, working never pays less than the benefit while a full week's wage beats it, quitting in proportion to the benefit's lead.
-- `tests/features/gig_labor_market.feature` (`tests/test_gig_labor_market.py`): rosters, the one switching rule for people and machines, rejoining and retraining, robots in service, and robots in storage.
-- `tests/features/investment.feature` (`tests/test_investment.py`): owner investment by target stock — budget respected, warehouses first, best return first, hurdle, robots funded by the work they could do, unspent money kept, and the investment view.
-- `tests/features/throughput.feature` (`tests/test_throughput.py`): upstream automation throughput scaling, material/labor limits, and industry view.
-- `tests/features/stockpiling.feature` (`tests/test_stockpiling.py`): storable goods and storage pools, 2026 stocks and warehouses, robot bodies as stock, stock never negative and storage limits respected, money conservation, release and pantry draws in shortages, spoilage, parity with stockpiling switched off, and the Goods API.
-- `tests/features/report.feature` (`tests/test_report.py`): run report Markdown/JSON generation, size cap, resolutions, and automatic checks.
-- `tests/features/game.feature` (`tests/test_game.py`): game stepping, atomic lever-batch validation, and concurrent dashboard reads.
-- `tests/features/server.feature` (`tests/test_server.py`): the server reports its code version (`/api/version`) and restarts itself with the same command (`/api/restart`).
+- `tests/features/money_and_transfers.feature` (`tests/test_money_and_transfers.py`): isolated money conservation and transfer ledger rules.
+- `tests/features/goods_and_transfers.feature` (`tests/test_goods_and_transfers.py`): isolated goods inventory conservation and global net-export rules.
+- `tests/features/population_transitions.feature` (`tests/test_population_transitions.py`): isolated population additions, removals, and cohort/group transitions.
+- `tests/features/negotiated_wages.feature`: draft examples for negotiated wages.
 - `tests/features/docs.feature` (`tests/test_docs.py`): every lever is explained on the [Levers](../playing/levers.md) page, every indicator has a description in `data/metrics.yaml` (and every description still matches an indicator), every API route is on the [API](api.md) page, and the wiki builds with `mkdocs build --strict` (no broken links, no missing pages in the navigation, and no page, such as a new feature, left out of it).
 
 ## Batch runs

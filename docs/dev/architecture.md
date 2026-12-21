@@ -27,12 +27,13 @@ automation-sim/
   server/     app.py (FastAPI routes)  game.py (clock, live updates)  views.py (JSON views)
   web/        index.html  style.css  app.js
   data/       YAML content and parameters (metrics.yaml: indicator descriptions)
-  docs/       wiki pages (reference/ and features/ are generated, not in git)
-  tools/      gen_docs.py (generates the reference pages)
-  tests/      test_sim.py  test_docs.py  test_server.py  ...
-  features/      change specifications
+  docs/       all documentation and wiki pages: world/, playing/, dev/, design/,
+              vision/, features/ (reference/ and features/index.md are generated, not in git)
+  tools/      gen_docs.py (generates docs/reference/ and docs/features/index.md)
+  tests/      isolated Gherkin + pytest suites (including test_docs.py)
+  tests_old/  legacy test suites being migrated domain by domain (see testing-philosophy.md)
   deploy/     automation-sim.service
-  mkdocs.yml  README.md  DESIGN.md (pointer)  requirements.txt  deploy.sh
+  mkdocs.yml  README.md  requirements.txt  deploy.sh
 ```
 
 ## Data

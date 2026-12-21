@@ -3,8 +3,8 @@
 An economic simulation of 2026–2050 in which human work is taken over by AI agents and robots. You (and an AI agent) steer government policy and watch what happens. It runs on a Steam Deck and is played in a browser on the local network.
 
 - **Wiki:** how the game works, served by the game at `/wiki` (`http://steamdeck.local:8080/wiki`). Source in [docs/](docs/); reference pages are generated from `data/`. The code and `data/` are the source of truth; the wiki explains them.
-- **Vision** explores [possible directions for the simulation](vision/README.md). These ideas can change as we learn.
-- **Changes:** every change in behaviour starts as a feature document in [features/](features/) (one per feature, named for it; see `_template.md` and [the process](docs/dev/features-process.md)).
+- **Vision** explores [possible directions for the simulation](docs/vision/index.md). These ideas can change as we learn.
+- **Changes:** every change in behaviour starts as a feature document in [docs/features/](docs/features/) (one per feature, named for it; see `_template.md` and [the process](docs/dev/features-process.md)).
 
 ## Run
 ```sh

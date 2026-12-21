@@ -8,7 +8,7 @@ Units
 * per-person / per-agent values: credits; multiply by K (1e-3) with millions
   to get bn
 
-Tick phases (see DESIGN.md section 4):
+Tick phases (see docs/world/tick.md):
   1 actions  2 tech  3 owner decisions  4 labor  5 goods + production
   6 (surcharge)  7 income, taxes, government  8 pops adapt
   9 construction / robots / depreciation  10 indicators + events

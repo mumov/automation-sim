@@ -1,6 +1,8 @@
 site_name: Automation Sim wiki
 site_description: How the game works, generated from the design pages, the features and the game's own data.
 docs_dir: docs
+exclude_docs: |
+  features/_template.md
 site_dir: site
 use_directory_urls: true
 strict: true
@@ -78,6 +80,12 @@ nav:
       - Known issues: design/known-issues.md
       - Open questions: design/open-questions.md
       - Decision log: design/decisions.md
+  - Vision:
+      - vision/index.md
+      - "What could surprise us?": vision/foundations.md
+      - "Pops, agency and power": vision/pops.md
+      - "Wage negotiation": vision/wage-negotiation.md
+      - "Needs and leisure": vision/needs.md
   - Features:
       - features/index.md
       - "Buildings and production": features/buildings.md

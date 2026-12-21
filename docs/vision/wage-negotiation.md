@@ -82,5 +82,6 @@ break-even are open. Subsistence production is a separate future topic.
 
 Take the number of hours offered as given. Work through one market with
 several buyers and sellers. Decide which offers meet and what each side
-learns when none match. The [draft examples](../tests/features/negotiated_wages.feature)
+learns when none match. The draft examples in `tests/features/negotiated_wages.feature`
+(also published under [Test scenarios](../reference/scenarios.md))
 are starting points for review. The live wage calculation remains in place.

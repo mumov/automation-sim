@@ -1,8 +1,9 @@
-"""Generate the wiki's reference pages and feature pages.
+"""Generate the wiki's reference pages and feature index.
 
-Writes docs/reference/*.md from the game's own data files and code, and copies
-features/*.md (except _template.md) into docs/features/. Both folders are build output (not in git):
-run this before `mkdocs build`. ./deploy.sh does it on the Deck.
+Writes docs/reference/*.md from the game's own data files and code, and generates
+docs/features/index.md from docs/features/*.md (excluding _template.md). Both generated
+outputs are build artifacts (not in git): run this before `mkdocs build`. ./deploy.sh
+does it on the Deck.
 
     .venv/bin/python tools/gen_docs.py
 """
@@ -24,8 +25,7 @@ from sim import Config, World  # noqa: E402
 
 DOCS = ROOT / "docs"
 REF = DOCS / "reference"
-FEATURES_OUT = DOCS / "features"
-FEATURES_IN = ROOT / "features"
+FEATURES_DIR = DOCS / "features"
 ASSETS_OUT = DOCS / "assets" / "generated"
 WEB_DIR = ROOT / "web"
 GHERKIN_IN = ROOT / "tests" / "features"
@@ -524,7 +524,10 @@ def page_ref_index() -> str:
 
 # ---------------------------------------------------------------- features
 def feature_files() -> list[Path]:
-    return sorted(p for p in FEATURES_IN.glob("*.md") if not p.name.startswith("_"))
+    return sorted(
+        p for p in FEATURES_DIR.glob("*.md")
+        if not p.name.startswith("_") and p.name != "index.md"
+    )
 
 
 def feature_meta(p: Path) -> tuple[str, str, str]:
@@ -536,16 +539,12 @@ def feature_meta(p: Path) -> tuple[str, str, str]:
 
 
 def gen_features():
-    if FEATURES_OUT.exists():
-        shutil.rmtree(FEATURES_OUT)
-    FEATURES_OUT.mkdir(parents=True)
     rows = []
     for p in feature_files():
-        shutil.copy(p, FEATURES_OUT / p.name)
         title, status, date = feature_meta(p)
         rows.append([f"[{title}]({p.name})", status, date])
-    (FEATURES_OUT / "index.md").write_text(
-        "# Features\n\n" + NOTE.format(src="`features/`") +
+    (FEATURES_DIR / "index.md").write_text(
+        "# Features\n\n" + NOTE.format(src="`docs/features/`") +
         "One document per feature, kept up to date as the feature changes (see [Changing the game](../dev/features-process.md)); "
         "git holds their history. Work from before the feature documents is summarised in the [decision log](../design/decisions.md).\n\n" +
         table(["Feature", "Status", "Date"], rows))
@@ -573,7 +572,7 @@ def main(cfg: Config | None = None, names: list[str] | None = None):
     write("api.md", page_api())
     write("scenarios.md", page_scenarios())
     gen_features()
-    print(f"Wrote {len(list(REF.glob('*.md')))} reference pages and {len(feature_files())} feature pages.")
+    print(f"Wrote {len(list(REF.glob('*.md')))} reference pages and indexed {len(feature_files())} feature pages.")
 
 
 if __name__ == "__main__":

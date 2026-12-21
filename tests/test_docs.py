@@ -10,8 +10,10 @@ import pytest
 from pytest_bdd import given, scenarios, then, when
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_docs  # noqa: E402
+from sim import Config  # noqa: E402
 
 DOCS = ROOT / "docs"
 
@@ -24,19 +26,18 @@ def ctx():
 
 
 @pytest.fixture(scope="module")
-def metric_names(_warm_world):
-    # Warmed-up world already records provisional week-0 history for every indicator.
-    return sorted(_warm_world.history)
+def cfg():
+    return Config()
+
+
+@pytest.fixture(scope="module")
+def metric_names(cfg):
+    return gen_docs.recorded_metrics(cfg)
 
 
 @pytest.fixture(scope="module")
 def metric_docs():
     return gen_docs.load_metric_docs()
-
-
-@pytest.fixture(scope="module")
-def mkdocs_nav_text():
-    return (ROOT / "mkdocs.yml").read_text()
 
 
 @given("the game configuration")
@@ -52,6 +53,18 @@ def recorded_indicators(metric_names, ctx):
 @given("the game server API routes")
 def server_api_routes(ctx):
     ctx["routes"] = gen_docs.api_routes()
+
+
+@given("the repository markdown files")
+def repo_markdown_files(ctx):
+    r = subprocess.run(
+        ["git", "ls-files", "*.md"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    ctx["tracked_md"] = [line for line in r.stdout.splitlines() if line]
 
 
 @given("the generated reference and feature wiki pages")
@@ -113,6 +126,12 @@ def every_api_route_documented(ctx):
         if not re.search(rf"(?<![\w/-]){re.escape(path)}(?![\w/-])", page)
     ]
     assert not missing, f"API routes missing from docs/dev/api.md: {missing}"
+
+
+@then("no tracked markdown file lives outside docs except README.md")
+def markdown_files_in_docs(ctx):
+    stray = [p for p in ctx["tracked_md"] if p != "README.md" and not p.startswith("docs/")]
+    assert not stray, f"tracked markdown files outside docs/: {stray}"
 
 
 @then("the wiki build succeeds without errors")

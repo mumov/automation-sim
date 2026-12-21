@@ -3,7 +3,7 @@
 Since [feature population](../features/population.md) the population changes: people are born, grow up, retire and die. There is no migration yet.
 
 ## Age groups
-Every pop (owners, office workers, manual workers) in every region has three age groups:
+Every human pop (owners and all worker pops) in every region has three age groups:
 
 | Group | Ages | What they do |
 |---|---|---|

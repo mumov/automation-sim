@@ -19,8 +19,8 @@ the histories we hope to discover and what we might learn from them.
 
 These are working ideas. Revise or discard them as we learn. Start with the
 existing simulation and choose a small change that lets us explore a question.
-Describe the agreed behaviour in the relevant [feature](../features/) and write
-[isolated examples](../docs/dev/testing-philosophy.md) for its rules. A
+Describe the agreed behaviour in the relevant [feature](../features/index.md) and write
+[isolated examples](../dev/testing-philosophy.md) for its rules. A
 possible future described here never obliges a run to reach it.
 
 Use a vision discussion to settle one question about the world. When a

@@ -2,15 +2,15 @@
 
 The game is built **feature first**, so the code, the tests and this wiki stay in sync.
 
-**One living feature document per feature, named for what it does** (`features/research.md`, `features/government.md`), not numbered. Feature documents describe how the feature works **now**, in present tense — not as a changelog of diffs or past baseline numbers; git holds the history and [the baseline page](../design/baseline.md) holds current numbers. If a change doesn't fit any feature's scope, it is either a new feature or a sign that it belongs somewhere else.
+**One living feature document per feature, named for what it does** (`docs/features/research.md`, `docs/features/government.md`), not numbered. Feature documents describe how the feature works **now**, in present tense — not as a changelog of diffs or past baseline numbers; git holds the history and [the baseline page](../design/baseline.md) holds current numbers. If a change doesn't fit any feature's scope, it is either a new feature or a sign that it belongs somewhere else.
 
-1. **Write or edit the feature document.** A new feature gets a new `features/<name>.md`, copied from `features/_template.md` (`Status: draft`). A change to an existing feature edits that feature's document to describe the target behaviour, using `## Open questions` for any review items.
+1. **Write or edit the feature document.** A new feature gets a new `docs/features/<name>.md`, copied from `docs/features/_template.md` (`Status: draft`). A change to an existing feature edits that feature's document to describe the target behaviour, using `## Open questions` for any review items.
 2. **Review.** The feature document (or the change to it) is discussed and approved (`Status: approved`) before anything is built.
 3. **Build it in one commit** carrying the updated feature document (`Status: live`, with `## How it works` matching what was actually built and resolved review items removed), the code, the tests and the wiki update.
 4. **Add a new feature document to the wiki** navigation in `mkdocs.yml` under *Features* (the strict wiki build fails otherwise).
 5. **Deploy** with `./deploy.sh`.
 
-In code, tests and the wiki, refer to a feature by its name: `feature research`, or a link to `features/research.md`.
+In code, tests and the wiki, refer to a feature by its name: `feature research`, or a link to `docs/features/research.md`.
 
 ## Which pages to update
 - A change to how the model works: the matching *How the world works* page, and a new entry in the [decision log](../design/decisions.md) explaining why.

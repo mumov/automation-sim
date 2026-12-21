@@ -57,9 +57,9 @@ Exact numbers, recipes, starting values, and curves rebuilt from `data/` on ever
 Connect a script or autonomous agent, run tests, and see [how the code is structured](dev/architecture.md).
 </div>
 <div class="wiki-card" markdown>
-<div class="wiki-card-head" markdown><span class="wiki-card-icon">📐</span> [Features &amp; design](features/index.md)</div>
+<div class="wiki-card-head" markdown><span class="wiki-card-icon">📐</span> [Features, vision &amp; design](features/index.md)</div>
 
-Feature documents, [how to change the game](dev/features-process.md), and the [decision log](design/decisions.md).
+Feature documents, [vision notes](vision/index.md), [how to change the game](dev/features-process.md), and the [decision log](design/decisions.md).
 </div>
 </div>
 
@@ -77,4 +77,4 @@ Feature documents, [how to change the game](dev/features-process.md), and the [d
 - Tax, transfer and wage levers, globally or per region.
 - Indicators recorded every week, events, repeatable runs.
 
-**Not yet in the game:** countries, firms, logistics as a sector, exchange rates and monetary policy, human population growth, win conditions, limited information, measures to keep the agent and the human on equal footing, migration between regions, factions and pop politics.
+**Not yet in the game:** countries, firms, logistics as a sector, exchange rates and monetary policy, win conditions, limited information, measures to keep the agent and the human on equal footing, migration between regions, factions and pop politics.
