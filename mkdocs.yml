@@ -76,7 +76,6 @@ nav:
       - Changing the game (features): dev/features-process.md
   - Design history:
       - Milestones: design/milestones.md
-      - Baseline run: design/baseline.md
       - Known issues: design/known-issues.md
       - Open questions: design/open-questions.md
       - Decision log: design/decisions.md

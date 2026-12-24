@@ -2,7 +2,7 @@
 
 The game is built **feature first**, so the code, the tests and this wiki stay in sync.
 
-**One living feature document per feature, named for what it does** (`docs/features/research.md`, `docs/features/government.md`), not numbered. Feature documents describe how the feature works **now**, in present tense — not as a changelog of diffs or past baseline numbers; git holds the history and [the baseline page](../design/baseline.md) holds current numbers. If a change doesn't fit any feature's scope, it is either a new feature or a sign that it belongs somewhere else.
+**One living feature document per feature, named for what it does** (`docs/features/research.md`, `docs/features/government.md`), not numbered. Feature documents describe how the feature works **now**, in present tense — not as a changelog of diffs or past baseline numbers; git holds the history. For current numbers, [run the baseline](running.md#batch-runs); don't store its results in the docs. If a change doesn't fit any feature's scope, it is either a new feature or a sign that it belongs somewhere else.
 
 1. **Write or edit the feature document.** A new feature gets a new `docs/features/<name>.md`, copied from `docs/features/_template.md` (`Status: draft`). A change to an existing feature edits that feature's document to describe the target behaviour, using `## Open questions` for any review items.
 2. **Review.** The feature document (or the change to it) is discussed and approved (`Status: approved`) before anything is built.

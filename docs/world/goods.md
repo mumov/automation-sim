@@ -69,4 +69,4 @@ A region's **trade** in a good is what it sells to the world market minus what i
 `cpi` is the price of the basic and everyday basket against 2026 (1.0 = 2026 prices). `inflation` compares it with 52 weeks earlier. Machines make goods cheaper to produce, but prices also depend on demand: in the baseline they fall to about 0.6–0.8 of 2026 in the 2040s and swing from year to year.
 
 ## Real output
-Because one unit of every good is worth 1 credit at 2026 prices, counting the final goods actually delivered gives **GDP at 2026 prices**: `real_gdp`, and `real_consumption` for households' part. When prices fall, `gdp` falls with them even if as much is made; `real_gdp` doesn't. See the [baseline](../design/baseline.md#the-story).
+Because one unit of every good is worth 1 credit at 2026 prices, counting the final goods actually delivered gives **GDP at 2026 prices**: `real_gdp`, and `real_consumption` for households' part. When prices fall, `gdp` falls with them even if as much is made; `real_gdp` doesn't.

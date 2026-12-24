@@ -13,7 +13,7 @@ Current behaviour of the feature, written in present tense (not as a diff from o
 - **Indicators / API / dashboard:** what is recorded, exposed, and shown.
 
 ## Invariants
-Lasting rules and edge cases that must always hold (and the tests that verify them). No point-in-time baseline numbers—those live in `docs/design/baseline.md`.
+Lasting rules and edge cases that must always hold (and the tests that verify them). No point-in-time baseline numbers: run the baseline to get current ones, and don't store them in docs.
 
 ## Open questions
 Unresolved design questions, review items for a draft change, or planned follow-ups. Omit this section when empty; fold decided items into `How it works` before shipping.

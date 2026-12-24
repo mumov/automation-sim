@@ -8,7 +8,7 @@
 
 ## What to expect if you change nothing
 
-Without any policy change, AI agents take over most knowledge work in the early 2030s; office workers retrain for manual jobs. Robots take over manual work in the 2040s. North America's unemployment reaches about 95% in the late 2040s, and wages sink to the minimum wage. Real output keeps growing, but most of it goes to the owners. See the [baseline run](../design/baseline.md) for the numbers.
+Without any policy change, AI agents take over most knowledge work first, and robots follow with manual work. Unemployment rises and wages fall. Real output keeps growing, but most of the income goes to the owners. The **Charts** tab shows when and where it happens in your game.
 
 ## Things to try
 
