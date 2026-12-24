@@ -77,7 +77,8 @@ def _logistic_phi(T, d: dict, difficulty=1.0):
 def switch_share(gain, sensitivity, cap=1.0):
     """The one switching rule (feature worker-pops): the share of a pool that moves in a week is
     min(sensitivity x relative gain, cap), and nothing when the gain is zero or negative. cap
-    (switching.max_share, 0.25) is the most that can move in one week."""
+    (switching.max_share, 0.25) is the most that can move in one week; idle agents entering service
+    have no cap."""
     return np.minimum(sensitivity * np.maximum(gain, 0.0), cap)
 
 
@@ -781,9 +782,10 @@ class World:
             moved = dep_oj * switch_share(gain, sens, cap)
             dep_oj = dep_oj - moved
             used -= (moved * per).sum(0)
-            # idle agents enter service at the margin of the best placement they can get;
-            # newly added agents enter the pool directly
-            enter = switch_share(better / np.maximum(cost_a, 1e-12) - 1, sens, cap) * idle
+            # idle agents enter service at the margin of the best placement they can get, without
+            # the weekly cap: otherwise agents at work leave low-paying regions for openings the
+            # idle ones could fill. Newly added agents enter the pool directly
+            enter = switch_share(better / np.maximum(cost_a, 1e-12) - 1, sens) * idle
             pool = displaced + moved.sum((1, 2)) + enter + new_a
         rem = pool.copy()
         marg = 0.0

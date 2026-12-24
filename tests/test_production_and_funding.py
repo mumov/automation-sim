@@ -7,6 +7,7 @@ import pytest
 from pytest_bdd import given, scenarios, then, when
 
 from sim import report
+from sim.config import K
 
 scenarios("features/production_and_funding.feature")
 
@@ -207,3 +208,36 @@ def moved_gradually(world):
     cap = c.params["switching"]["max_share"]
     assert placed[_physical(c, "service_work")] >= 5.0 * (1 - cap) - 1e-6
     assert placed[_physical(c, "manual_work")] <= 5.0 * cap + 1e-6
+
+
+# idle agents
+@given("idle agents, and new work in a region that pays more than another")
+def idle_agents(world, ctx):
+    c = world.cfg
+    na, sa, g = c.ri[NA], c.ri["south_asia"], c.works.index("knowledge_work")
+    m = list(np.where(c.mental)[0]).index(g)
+    ctx.update(na=na, sa=sa, m=m)
+    world.agents = np.zeros(c.R)
+    world.agents[na] = 10.0
+    world.avail_prev = world.agents * world.compute_fill
+    world.preg[na, c.gi["knowledge_work"]] = 1000.0
+    world.preg[sa, c.gi["knowledge_work"]] = 500.0
+    # 2 agents work in North America, 4 in South Asia and 4 are idle; each region has work for 4
+    world.dep_prev = np.zeros((c.R, c.R, int(c.mental.sum())))
+    world.dep_prev[na, na, m] = 2.0
+    world.dep_prev[na, sa, m] = 4.0
+    ctx["work"] = np.zeros((c.R, c.NW))
+    for r in (na, sa):
+        ctx["work"][r, g] = 4.0 * world.qa[na] * c.prod_w[r, g] * K / world.phi_w[na, g]
+
+
+@when("agents are placed for the week")
+def place_agents(world, ctx):
+    ctx["placed"] = world._place_machines(ctx["work"], world._buyer_prices(), world.levers.resolved())["dep_oj"]
+
+
+@then("the lower-paying region keeps all the agents its work needs")
+def low_pay_region_staffed(ctx):
+    by_region = ctx["placed"][ctx["na"], :, ctx["m"]]
+    assert by_region[ctx["na"]] == pytest.approx(4.0)
+    assert by_region[ctx["sa"]] == pytest.approx(4.0)

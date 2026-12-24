@@ -95,7 +95,8 @@ people:
 # One rule for every weekly move, human or machine (feature worker-pops): the share of a pool that
 # moves is min(sensitivity x relative gain, max_share). Quitting (benefit over wage), rejoining (wage over
 # benefit), retraining (income gap x retrain_in), robots and agents entering and leaving service
-# (earnings over running cost) and agents moving to better placements.
+# (earnings over running cost) and agents moving to better placements. Idle agents entering service
+# are not held to max_share.
 switching:
   sensitivity: 1.0
   max_share: 0.25          # at most this share of a pool moves in one week (all of it in about a month at best)

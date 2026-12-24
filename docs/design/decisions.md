@@ -2,6 +2,9 @@
 
 Why the model is the way it is. Each entry records a decision made while building, and the problem it solved. New entries are added with the feature or fix that makes them; headings name the feature as it is now called.
 
+## Idle agents return to work at once (feature [worker-pops](../features/worker-pops.md), 2026-12-24)
+106. **Idle agents entering service are not held to the weekly 25% limit** (an exception to decision 81). With the limit, new work in better-paying regions was filled by agents leaving the lowest-paying one, while idle agents that could have done it waited. Owners add no agents while enough are idle, so the region stayed short until the idle pool ran down and a burst of new agents refilled it. In the late 2040s this swung South Asia's unemployment between about 7% and 55% every few weeks. Scaling an existing deployment back up is fast in reality (decision 55). Agents at work still move at most 25% a week, and idle robots still enter at most 25% a week. Counting idle agents by the work they could do in the fleet-growth rule was also tried: alone it made Africa's swings worse, and together with this change it brought no clear gain.
+
 ## Production clearing, owner funding and indicator fixes (2026-12-24)
 99. **A line never produces beyond the inputs it was delivered.** The three clearing passes took the goods limit from the latest pass only, so in a shortage that feeds on itself (machines needed to make machines) output could bounce back above what its inputs allowed. Output now only tightens from pass to pass. Prices, `producer_fill.*` and the factory mix still see the original orders, so a shortage keeps sending its signal after output is cut.
 100. **Machines' share of work is measured against work done**, not work wanted (`machine_share.*`, and the share that sets automation throughput). The old measure understated automation whenever workers were short.

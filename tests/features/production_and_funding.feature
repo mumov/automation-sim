@@ -42,3 +42,8 @@ Feature: Production, funding and their indicators
     Given robots doing service work while manual work pays more
     When a week passes
     Then at most the weekly switching share has moved to manual work
+
+  Scenario: Idle agents fill open work before a low-paying region is left short
+    Given idle agents, and new work in a region that pays more than another
+    When agents are placed for the week
+    Then the lower-paying region keeps all the agents its work needs
