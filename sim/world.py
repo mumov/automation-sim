@@ -226,6 +226,7 @@ class World:
         self.alloc_s = None             # owners' split of the money for new capital over the options (R, B+1)
         self.D_want = None              # work wanted last week (R, NW): machines are placed against it
         self.rob_on = None              # robots in service (R,), feature worker-pops; None: all of them
+        self.rob_dep_prev = None        # last week's robot placement per physical work (R, n_phys)
         self.rob_unhoused = np.zeros(R)  # robots without commercial storage last week (feature stockpiling)
         self.fric_share = None          # share of each pop off the rosters at the 2026 start: between jobs (R, NW)
         self.premium0 = None            # each pop's 2026 full-week wage after tax (R, NW): stands in for training cost
@@ -819,25 +820,51 @@ class World:
         cost_r = self.cr * self.pg[c.gi["compute"]] + self.er * pb[:, c.gi["energy"]] + self.mr * pb[:, c.gi["machines"]]
         capR = self.phi_w[:, Pi] * D[:, Pi] / (self.qr[:, None] * prod[:, Pi] * K)   # robots the work has room for
         mr_ = vr_net / np.maximum(cost_r, 1e-12)[:, None] - 1                       # a robot's margin at each work
-        # robots in service work best-paid work first; those beyond the work leave service at once
-        on = avail_r.copy() if self.rob_on is None else np.minimum(self.rob_on, avail_r)
-        depR = np.zeros_like(capR)
-        left = on.copy()
+        # robots in service stay on their current physical work while room is there, and switch
+        # gradually to better-paid physical work (same rule as agents, feature worker-pops)
         rows = np.arange(R)
         porder = np.argsort(-vr_net, axis=1, kind="stable").T
-        for p in porder:
-            depR[rows, p] = np.minimum(left, capR[rows, p])
-            left = left - depR[rows, p]
-        room_p = np.maximum(capR - depR, 0.0)
-        depR = depR * (1 - switch_share(-mr_, sens, cap))        # unprofitable work: some leave service
-        # idle robots enter service at the margin of the best work with room
-        open_p = (room_p > 1e-12) & (mr_ > 0)
-        m_star = np.where(open_p, mr_, 0.0).max(1)
-        enter = switch_share(m_star, sens, cap) * np.maximum(avail_r - on, 0)
-        for p in porder:
-            add = np.where(open_p[rows, p], np.minimum(enter, room_p[rows, p]), 0.0)
-            depR[rows, p] += add
-            enter = enter - add
+        if self.rob_dep_prev is not None:
+            prev_r = self.rob_dep_prev.sum(1)
+            stay_r = self.rob_dep_prev * np.where(prev_r > avail_r, avail_r / np.maximum(prev_r, 1e-300), 1.0)[:, None]
+            idle_r = np.maximum(avail_r - stay_r.sum(1), 0.0)
+            stay_r = stay_r * (1 - switch_share(-mr_, sens, cap))        # unprofitable work: some leave service
+            depR = np.minimum(stay_r, capR)
+            displaced_r = (stay_r - depR).sum(1)                         # their work is gone: look elsewhere
+            room_p = np.maximum(capR - depR, 0.0)
+            better_r = np.where((room_p > 1e-12) & (mr_ > 0), vr_net, 0.0).max(1)
+            gain_r = np.where(vr_net > 0, better_r[:, None] / np.maximum(vr_net, 1e-300) - 1, 0.0)
+            moved_r = depR * switch_share(gain_r, sens, cap)
+            depR = depR - moved_r
+            room_p = np.maximum(capR - depR, 0.0)
+            open_p = (room_p > 1e-12) & (mr_ > 0)
+            m_star = np.where(open_p, mr_, 0.0).max(1)
+            enter = switch_share(m_star, sens, cap) * idle_r
+            rem_r = displaced_r + moved_r.sum(1) + enter
+            for p in porder:
+                add = np.where(open_p[rows, p], np.minimum(rem_r, room_p[rows, p]), 0.0)
+                depR[rows, p] += add
+                room_p[rows, p] -= add
+                rem_r = rem_r - add
+            mv_r = moved_r.sum(1)
+            back_s = np.where(mv_r > 0, np.minimum(rem_r, mv_r) / np.maximum(mv_r, 1e-300), 0.0)
+            depR += np.minimum(moved_r * back_s[:, None], room_p)
+        else:
+            on = avail_r.copy() if self.rob_on is None else np.minimum(self.rob_on, avail_r)
+            depR = np.zeros_like(capR)
+            left = on.copy()
+            for p in porder:
+                depR[rows, p] = np.minimum(left, capR[rows, p])
+                left = left - depR[rows, p]
+            room_p = np.maximum(capR - depR, 0.0)
+            depR = depR * (1 - switch_share(-mr_, sens, cap))        # unprofitable work: some leave service
+            open_p = (room_p > 1e-12) & (mr_ > 0)
+            m_star = np.where(open_p, mr_, 0.0).max(1)
+            enter = switch_share(m_star, sens, cap) * np.maximum(avail_r - on, 0)
+            for p in porder:
+                add = np.where(open_p[rows, p], np.minimum(enter, room_p[rows, p]), 0.0)
+                depR[rows, p] += add
+                enter = enter - add
         return dict(dep_oj=dep_oj, depR=depR, marg=marg, avail=avail, avail_r=avail_r, cost_a=cost_a, ta=ta,
                     v_net=v_net, per=per, prof=prof, order=order, tr=tr, vr_net=vr_net, cost_r=cost_r, mr_=mr_)
 
@@ -1361,6 +1388,13 @@ class World:
             self.tax_auto[:] = bool(auto)
             if not auto:
                 self.tax_scale[:] = 1.0
+        self.action_log.append({
+            "tick": self.tick,
+            "action": "tax_mode",
+            "mode": "auto" if auto else "manual",
+            "auto": bool(auto),
+            "region": region,
+        })
 
     def describe_levers(self) -> list[dict]:
         """Lever definitions with effective income-tax rates and automatic-taxation state."""
@@ -1430,7 +1464,14 @@ class World:
         # per unit of capacity does not falsely throttle utilization or factory mix.
         mrel_ref = self.mrel0 / productivity
         u0 = pp["calibration_utilization"]
-        target = np.clip(u0 + pp["supply_slope"] * (mrel - mrel_ref), 0.02, 1.0)
+        # A line that loses money on what it actually sells cuts back, even if its list price looks
+        # profitable; unsold output alone doesn't throttle a line that still earns.
+        if not frozen:
+            realized_mrel = (out_price * sell_out - unit_cost) / np.maximum(out_price, 1e-12)
+            eff_mrel = np.where(realized_mrel < 0, realized_mrel, mrel)
+        else:
+            eff_mrel = mrel
+        target = np.clip(u0 + pp["supply_slope"] * (eff_mrel - mrel_ref), 0.02, 1.0)
         self.util = np.clip(self.util + pp["util_lambda"] * (target - self.util), 0.01, 1.0)
         for b in range(c.B):
             ls = [l for l in range(L) if c.line_building[l] == b]
@@ -1493,6 +1534,7 @@ class World:
             self.rd_split = pull / np.maximum(pull.sum(1, keepdims=True), 1e-12)
         else:
             rd_cap = invest * self.rd_share0
+        rd_share_plan = np.where(invest > 1e-12, rd_cap / np.maximum(invest, 1e-12), self.rd_share0)
         rest = invest - rd_cap
         cp_val = np.zeros((R, c.B))
         rb_val = np.zeros(R)
@@ -1597,6 +1639,7 @@ class World:
         line_scale = np.ones((R, L))
         mach_scale = np.ones(R)
         operating_scale = np.ones(R)
+        owner_cut = np.ones(R)
         restock_scale = np.ones(R)
         max_trials = 64
         # Reserve enough final passes for a funding failure to propagate through
@@ -1616,6 +1659,7 @@ class World:
                 stk = dict(avail=self.stock_comm.copy(), target=cplan["target"], own=q_restock + hhp["q"].sum(1))
             else:
                 qc, tiers, qprov, hh_groups = self._consume(budget, pb, self.prov_pp)
+                qc_eat = qc
             private_demand = qc.sum(1)
             rd_gov = rd_requested * scale
             rd_val = rd_cap + rd_gov
@@ -1626,34 +1670,91 @@ class World:
             fixed = private_demand + q_pub + q_inv + q_rd
             if q_restock is not None:
                 fixed = fixed + q_restock
-            # 4/5 labor, goods, production (a few passes so input shortages limit output)
+            # 4/5 labor, goods, production: tighten output monotonically until every active line
+            # gets all of its material inputs and labor (no line produces beyond delivered inputs).
             Q0 = self.cap[:, c.line_building] * self.util * self.mix * productivity * line_scale
             active_agents = self.agents * mach_scale
             Q = Q0
             need = A > 0
-            # The scarcest input limits output. Goods: limit from the latest pass. Labor: its supply
-            # is fixed this week, so keep the tightest labor limit seen (otherwise output flips
-            # between the plan and near zero when workers are short).
+            goods_lim = np.ones_like(Q0)
             lab_lim = np.ones_like(Q0)
+            q_scale = np.ones_like(Q0)
             # machines are placed once a week, against the work wanted last week (feature worker-pops)
             D_ref = self.D_want if self.D_want is not None else self._work_demand(Q0, A) + rd_w
             pl = self._place_machines(D_ref, pb, pol, active_agents, self.robots * mach_scale)
-            for _ in range(3):
+            # Prioritize cutting lines that do not produce a currently-short good so upstream
+            # producers (e.g. machines, energy, chips) keep supplying net inputs while downstream
+            # consumers absorb the shortage; fall back to cutting all lines if still short.
+            for _pass in range(60):
                 lab = self._labor(Q, A, rd_w, pb, pol, pl)
                 q_up = self._upkeep(lab, active_agents)
                 D, Din, S, F, SR, Fin, rel = self._clear(Q, A, fixed, q_up, stk)
                 Fg = np.where(c.is_labor[None, :], 1.0, Fin)
                 Fl = np.ones_like(F)
                 Fl[:, c.WG] = lab["f_lim"]
-                lim_g = np.where(need, Fg[:, None, :], 1.0).min(-1)
+                fg_all = np.where(need, Fg[:, None, :], 1.0).min(-1)
                 fl = np.where(need, Fl[:, None, :], 1.0).min(-1)
-                lab_lim = np.minimum(lab_lim, np.where(fl < 1 - 1e-9, fl * Q / np.maximum(Q0, 1e-15), 1.0))
-                Q = Q0 * np.minimum(lim_g, lab_lim)
+                if ((Q <= 1e-12) | ((fg_all >= 1 - 1e-6) & (fl >= 1 - 1e-6))).all():
+                    break
+                if _pass < 40:
+                    short_good = (Fg < 1 - 1e-6)
+                    produces_short = short_good[:, c.line_output]
+                    fg = np.where(produces_short, 1.0, fg_all)
+                    if _pass >= 15:
+                        fg = np.where(fg < 1 - 1e-6, np.minimum(fg, 0.99), fg)
+                else:
+                    fg = np.where(fg_all < 1 - 1e-6, np.minimum(fg_all, 0.99), fg_all)
+                fg_cut = np.where(fg < 1 - 1e-9, fg, 1.0)
+                fl_cut = np.where(fl < 1 - 1e-9, fl, 1.0)
+                goods_lim = goods_lim * fg_cut
+                lab_lim = lab_lim * fl_cut
+                q_scale = q_scale * np.minimum(fg_cut, fl_cut)
+                Q_next = Q0 * q_scale
+                if np.abs(Q_next - Q).max() <= 1e-12:
+                    if _pass < 40:
+                        fg2 = np.where(fg_all < 1 - 1e-6, np.minimum(fg_all, 0.99), fg_all)
+                        fg2_cut = np.where(fg2 < 1 - 1e-9, fg2, 1.0)
+                        goods_lim = goods_lim * fg2_cut
+                        q_scale = q_scale * fg2_cut
+                        Q_next = Q0 * q_scale
+                        if np.abs(Q_next - Q).max() > 1e-12:
+                            Q = Q_next
+                            continue
+                    # If proportional cuts stall, drop the remaining infeasible lines.
+                    Q_next = np.where((fg_all < 1 - 1e-6) | (fl < 1 - 1e-6), 0.0, Q_next)
+                q_scale = np.where(Q_next == 0, 0.0, q_scale)
+                goods_lim = np.where((Q_next == 0) & (fg_all < 1 - 1e-6), 0, goods_lim)
+                lab_lim = np.where((Q_next == 0) & (fl < 1 - 1e-6), 0, lab_lim)
+                Q = Q_next
+            else:
+                # A cut to an upstream line can starve another line. Each pass removes
+                # at least one active line, so even cyclic recipes terminate.
+                while True:
+                    lab = self._labor(Q, A, rd_w, pb, pol, pl)
+                    q_up = self._upkeep(lab, active_agents)
+                    D, Din, S, F, SR, Fin, rel = self._clear(Q, A, fixed, q_up, stk)
+                    material_short = (need & (Fin[:, None, :] < 1 - 1e-6)).any(-1)
+                    labor_short = (need[:, :, c.WG] & (lab["f_lim"][:, None, :] < 1 - 1e-6)).any(-1)
+                    blocked = (Q > 0) & (material_short | labor_short)
+                    if not blocked.any():
+                        break
+                    goods_lim[blocked & material_short] = 0.0
+                    lab_lim[blocked & labor_short] = 0.0
+                    Q[blocked] = 0.0
             # labor wanted if only goods (not workers) limited output: sets vacancies
-            lab_plan = self._labor(Q0 * lim_g, A, rd_w, pb, pol, pl)
-            lab = self._labor(Q, A, rd_w, pb, pol, pl)
-            q_up = self._upkeep(lab, active_agents)
-            D, Din, S, F, SR, Fin, rel = self._clear(Q, A, fixed, q_up, stk)
+            lab_plan = self._labor(Q0 * goods_lim, A, rd_w, pb, pol, pl)
+            # planned producer input fill (at labor-limited output Q0 * lab_lim vs actual supply S):
+            # signals material bottlenecks to factory mix, prices, and producer_fill.* even after Q is cut
+            Din_plan = ((Q0 * lab_lim)[:, :, None] * A).sum(1)
+            Din_plan[:, c.is_labor] = 0
+            Din_plan = Din_plan + q_up
+            Fin_plan = np.ones_like(Fin)
+            g_mask = c.is_global
+            Dit_p, St_g = Din_plan[:, g_mask].sum(0), S[:, g_mask].sum(0)
+            Fin_plan[:, g_mask] = np.where(Dit_p > 0, np.minimum(1.0, St_g / np.maximum(Dit_p, 1e-12)), 1.0)
+            rg_mask = ~g_mask & ~c.is_labor
+            Fin_plan[:, rg_mask] = np.where(Din_plan[:, rg_mask] > 0,
+                                            np.minimum(1.0, S[:, rg_mask] / np.maximum(Din_plan[:, rg_mask], 1e-12)), 1.0)
             fw = lab["f"]
             wage = self.preg[:, c.WG]
             # 7 money flows ---------------------------------------------------
@@ -1710,28 +1811,6 @@ class World:
             # All owner purchases share one cash constraint. Re-clear reduced orders,
             # rather than clipping the cash ledger after goods have been delivered.
             if not frozen:
-                purchases = cons[:, CAP] + inv_spent_cp + inv_spent_rb + rd_spent_cap
-                if q_restock is not None:
-                    purchases += restock_spent
-                funds_owner = np.maximum(self.M_cap + net_cap, 0)
-                short_owner = purchases > funds_owner + 1e-10
-                if short_owner.any():
-                    if attempt == max_trials - 1:
-                        raise RuntimeError("Owner funding trials did not converge")
-                    cut = np.ones(R)
-                    cut[short_owner] = 0.95 * funds_owner[short_owner] / purchases[short_owner]
-                    if attempt >= fallback_trial:
-                        cut[short_owner] = 0
-                    budget[:, CAP] *= cut
-                    rd_cap *= cut
-                    restock_scale *= cut
-                    rest *= cut
-                    # Re-plan against the smaller budget, preserving maintenance priority
-                    # and applying investment steering only once for this week.
-                    self.alloc_s = opening_alloc
-                    cp_val, rb_val, self.inv_plan = self._invest_plan(rest, maint_val, roi, pb)
-                    q_inv[:, gcp] = cp_val.sum(1) / pb[:, gcp]
-                    q_inv[:, grb] = rb_val / pb[:, grb]
                 insolvent = self.M_cap + net_cap < -1e-8
                 if insolvent.any():
                     if attempt == max_trials - 1:
@@ -1766,6 +1845,30 @@ class World:
                             line_scale[r] *= cut_r
                             mach_scale[r] *= cut_r
                     operating_scale = np.minimum(line_scale.min(1), mach_scale)
+                purchases = cons[:, CAP] + inv_spent_cp + inv_spent_rb + rd_spent_cap
+                if q_restock is not None:
+                    purchases += restock_spent
+                funds_owner = np.maximum(self.M_cap + net_cap, 0)
+                short_owner = (~insolvent) & (purchases > funds_owner + 1e-10)
+                if short_owner.any():
+                    if attempt == max_trials - 1:
+                        raise RuntimeError("Owner funding trials did not converge")
+                    cut = np.ones(R)
+                    cut[short_owner] = 0.95 * funds_owner[short_owner] / purchases[short_owner]
+                    if attempt >= fallback_trial:
+                        cut[short_owner] = 0
+                    budget[:, CAP] *= cut
+                    invest = invest * cut
+                    rd_cap *= cut
+                    restock_scale *= cut
+                    rest *= cut
+                    owner_cut *= cut
+                    # Re-plan against the smaller budget, preserving maintenance priority
+                    # and applying investment steering only once for this week.
+                    self.alloc_s = opening_alloc
+                    cp_val, rb_val, self.inv_plan = self._invest_plan(rest, maint_val, roi, pb)
+                    q_inv[:, gcp] = cp_val.sum(1) / pb[:, gcp]
+                    q_inv[:, grb] = rb_val / pb[:, grb]
                 if short_owner.any() or insolvent.any():
                     continue
             # Philanthropy (feature owner-spending): owners give a share of their weekly surplus
@@ -1794,9 +1897,16 @@ class World:
         self.dep_prev = lab["dep_oj"]
         self.avail_prev = pl["avail"]
         self.rob_on = lab["robots_dep"].copy()      # robots in service: those at work (feature worker-pops)
-        self.D_want = lab_plan["D"].copy()          # work wanted: next week's machines are placed against it
+        self.rob_dep_prev = lab["robots_dep_w"].copy()
+        if attempt < fallback_trial or self.D_want is None:
+            if self.D_want is None:
+                self.D_want = lab_plan["D"].copy()          # work wanted: next week's machines are placed against it
+            else:
+                keep_d = ((lab_plan["D"] <= 1e-12) & (attempt > 0)) | (operating_scale < 1.0 - 1e-9)[:, None] | (owner_cut < 0.5)[:, None]
+                self.D_want = np.where(keep_d, self.D_want, lab_plan["D"])
         if not frozen:
-            self.auto_share_prev = lab["M"] / np.maximum(lab["D"], 1e-12)
+            done_w = lab["M"] + lab["emp"]
+            self.auto_share_prev = np.where(done_w > 1e-12, lab["M"] / np.maximum(done_w, 1e-12), 0.0)
         self.prod_last = auto_throughput
         owner_change = owner_change - give
         wa = self.part[:, WI] * self.N[:, WI]
@@ -1848,11 +1958,14 @@ class World:
             self.bill_s = self.bill_s + ip["rd_bill_smoothing"] * (bill - self.bill_s)
         # 5b prices -----------------------------------------------------------
         pr_ = P["prices"]
-        Dt, St = D[:, g].sum(0), S[:, g].sum(0)
+        # Unfilled production plans still bid for inputs. Clearing cuts the
+        # delivered quantities, while prices respond to the original orders.
+        price_demand = D - Din + Din_plan
+        Dt, St = price_demand[:, g].sum(0), S[:, g].sum(0)
         ex = np.clip((Dt - St) / np.maximum(St, 1e-9), -pr_["clip"], pr_["clip"])
         self.pg[g] = np.maximum(self.pg[g] * (1 + pr_["eta"] * ex), pr_["min_price"])
         rg = ~g & ~c.is_labor
-        exr = np.clip((D[:, rg] - S[:, rg]) / np.maximum(S[:, rg], 1e-9), -pr_["clip"], pr_["clip"])
+        exr = np.clip((price_demand[:, rg] - S[:, rg]) / np.maximum(S[:, rg], 1e-9), -pr_["clip"], pr_["clip"])
         self.preg[:, rg] = np.maximum(self.preg[:, rg] * (1 + pr_["eta"] * exr), pr_["min_price"])
         wp = P["wages"]
         sens, cap = P["switching"]["sensitivity"], P["switching"]["max_share"]
@@ -1889,7 +2002,7 @@ class World:
         self.sell_last = SR
         self.fill_last = F
         self.compute_fill = float(Fin[0, gc])
-        self.fin_last = Fin
+        self.fin_last = Fin_plan
         got = q_pub * F
         self.prov_pp = self._provision_pp(got[:, gs], got[:, gh])
         self.agent_marg = lab["agent_marg"]
@@ -2029,8 +2142,8 @@ class World:
             self.stock_comm[:, c.rb_good] = self.robots * self.body_cost * K
         self._track_demand(Q, D, S, productivity, mrel, mrel_ref)
         # 10 indicators and events -------------------------------------------
-        self.last = {k: v for k, v in locals().items() if k in ("lab", "lab_plan", "D", "S", "F", "Fin", "Din", "SR", "Q", "Q0", "mrel", "budget", "invest", "cons", "inv_spent_cp", "inv_spent_rb", "rd_spent_cap", "restock_spent", "operating_scale", "attempt", "fallback_trial", "net_cap", "rd_cap", "cp_val", "rb_val", "q_pub", "q_inv", "q_rd", "q_up", "rd_w", "line_rev", "line_inputs", "line_labor", "agent_rev", "robot_rev", "upkeep", "logistics", "trade_q", "trade_p", "trade_sur", "op",
-                                                                     "qc", "qprov", "tiers", "stock_flows", "rel", "demo_out", "hh_groups", "hh_without", "hh_severe", "net_hh", "fill_basic", "fill_every", "pb", "net", "gross", "tax_w", "tax_cap", "tax_auto", "ben", "ben_p", "ubi", "gift", "give", "ben_idle_p", "ben_lead", "quits", "rejoins", "rt_in", "rt_out", "idle_p", "worked", "wage_lead", "free")}
+        self.last = {k: v for k, v in locals().items() if k in ("lab", "lab_plan", "D", "S", "F", "Fin", "Fin_plan", "Din", "Din_plan", "SR", "Q", "Q0", "mrel", "budget", "invest", "cons", "inv_spent_cp", "inv_spent_rb", "rd_spent_cap", "restock_spent", "operating_scale", "attempt", "fallback_trial", "net_cap", "rd_cap", "cp_val", "rb_val", "q_pub", "q_inv", "q_rd", "q_up", "rd_w", "line_rev", "line_inputs", "line_labor", "agent_rev", "robot_rev", "upkeep", "logistics", "trade_q", "trade_p", "trade_sur", "op",
+                                                                     "qc", "qc_eat", "qprov", "tiers", "stock_flows", "rel", "demo_out", "hh_groups", "hh_without", "hh_severe", "net_hh", "fill_basic", "fill_every", "pb", "net", "gross", "tax_w", "tax_cap", "tax_auto", "ben", "ben_p", "ubi", "gift", "give", "ben_idle_p", "ben_lead", "quits", "rejoins", "rt_in", "rt_out", "idle_p", "worked", "wage_lead", "free")}
         if self.tick >= 0:
             self._record(locals())
         elif self.tick == -1:
@@ -2084,10 +2197,12 @@ class World:
         plan = v["lab_plan"]
         for j, work in enumerate(c.works):
             # share of the work done that machines did
-            Mj, Dj = lab["M"][:, j], lab["D"][:, j]
-            put(f"machine_share.{work}", Mj / np.maximum(Dj, 1e-12), Mj.sum() / max(Dj.sum(), 1e-12))
-            # share of the planned work that got done (below 1: a labor shortage limits output)
+            Mj = lab["M"][:, j]
             done, want = Mj + lab["emp"][:, j], plan["D"][:, j]
+            put(f"machine_share.{work}",
+                np.where(done > 1e-12, Mj / np.maximum(done, 1e-12), 0.0),
+                Mj.sum() / max(done.sum(), 1e-12) if done.sum() > 1e-12 else 0.0)
+            # share of the planned work that got done (below 1: a labor shortage limits output)
             put(f"labor_fill.{work}", np.where(want > 0, np.minimum(done / np.maximum(want, 1e-12), 1), 1.0),
                 min(done.sum() / max(want.sum(), 1e-12), 1.0))
         auto = self.agents + self.robots
@@ -2097,10 +2212,11 @@ class World:
         unemp = lf - self.emp[:, WI].sum(1) + v["idle_p"].sum(1)
         put("unemployment_rate", unemp / lf, unemp.sum() / lf.sum())
         put("unemployed", unemp)
-        for k, name in zip(WI, c.worker_pops):
+        for j, (k, name) in enumerate(zip(WI, c.worker_pops)):
             put(f"workers.{name}", self.N[:, k])
-            put(f"employment_rate.{name}", self.emp[:, k] / np.maximum(self.N[:, k], 1e-12),
-                self.emp[:, k].sum() / max(self.N[:, k].sum(), 1e-12))
+            eff_emp = np.maximum(self.emp[:, k] - v["idle_p"][:, j], 0.0)
+            put(f"employment_rate.{name}", eff_emp / np.maximum(self.N[:, k], 1e-12),
+                eff_emp.sum() / max(self.N[:, k].sum(), 1e-12))
         # idle time of the employed and people quitting (feature worker-pops)
         Hc, done = v["lab"]["H"], v["lab"]["emp"]
         for j, name in enumerate(c.worker_pops):
@@ -2116,10 +2232,13 @@ class World:
         put("gdp_per_capita", gdp / (pop * K), gdp.sum() / (pop.sum() * K))
         # Real output: one unit of every good (and of work) is worth 1 credit at 2026 prices,
         # so final goods actually delivered, counted in units, are GDP at 2026 prices.
+        # Real consumption counts what households actually consumed (eating purchases + pantry draws,
+        # excluding pantry restocking), while real_gdp counts final market deliveries (matching gdp).
         F, nonlab = v["F"], ~c.is_labor
-        real_cons = (v["qc"].sum(1) * F)[:, nonlab].sum(1)
+        real_hh_bought = (v["qc"].sum(1) * F)[:, nonlab].sum(1)
+        real_cons = (v["qc_eat"].sum(1) * F)[:, nonlab].sum(1) + (self.hh_drawn.sum((1, 2)) if c.stock_on else 0.0)
         real_other = ((v["q_pub"] + v["q_inv"] + v["q_rd"]) * F)[:, nonlab].sum(1) + (v["rd_w"] * v["lab"]["f"]).sum(1)
-        put("real_gdp", real_cons + real_other)
+        put("real_gdp", real_hh_bought + real_other)
         put("real_consumption", real_cons)
         wage = self.preg[:, c.WG]            # this week's wages after the update (next week's prices)
         W = self.workers()
@@ -2257,7 +2376,9 @@ class World:
         ca = v["lab"]["cost_a"]
         put("agent_cost_per_week", ca, (ca * self.agents).sum() / max(self.agents.sum(), 1e-12))
         inv, rdc = np.maximum(v["invest"], 0), v["rd_cap"]
-        put("research_share", rdc / np.maximum(inv, 1e-12), rdc.sum() / max(inv.sum(), 1e-12))
+        rs_r = np.where(inv > 1e-12, rdc / np.maximum(inv, 1e-12), v["rd_share_plan"])
+        rs_w = rdc.sum() / inv.sum() if inv.sum() > 1e-12 else float(v["rd_share_plan"].mean())
+        put("research_share", rs_r, rs_w)
         units = self.rd_units_last
         u, u0 = units.sum(1), self.rd_units0 if self.rd_units0 is not None else units.sum(1)
         put("research_units", u / np.maximum(u0, 1e-12), u.sum() / max(u0.sum(), 1e-12))   # feature researchers
@@ -2328,7 +2449,7 @@ class World:
             put(f"price.{gname}", pb[:, gi], world)
             put(f"supply.{gname}", v["S"][:, gi])
             put(f"demand.{gname}", v["D"][:, gi])
-        Fin, Din = v["Fin"], v["Din"]
+        Fin, Din = v["Fin_plan"], v["Din_plan"]
         for gi, gname in enumerate(c.goods):
             if c.is_labor[gi]:
                 continue

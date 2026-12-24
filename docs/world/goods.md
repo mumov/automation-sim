@@ -15,7 +15,7 @@ Demand for a good is the sum of households' baskets, production inputs, public s
 
 **Producers get their inputs first**, together with the **running needs of agents and robots** (compute, energy, machines). Households, the government and investment share whatever is left. A surge in household demand therefore leaves shoppers short instead of shutting factories down or switching machines off ([decisions 14 and 19](../design/decisions.md)). Unsold output of a storable good goes into stock while there is room (below); the rest is lost.
 
-The `producer_fill.<good>` indicators show how much of producers' needs was met; below 1, that good is a bottleneck.
+The `producer_fill.<good>` indicators compare available supply with the inputs needed for planned production at the available staffing level, including machine upkeep. Values below one identify material bottlenecks even after factories cut output to match deliveries.
 
 ## Stocks and storage
 Eight goods are **storable** (`storable: true` in `data/goods.yaml`): food, clothing, household goods, luxury goods, raw materials, chips, machines and robot bodies ([feature stockpiling](../features/stockpiling.md)). Everything else is made and used in the same week.

@@ -6,6 +6,9 @@ The owners (capitalists) of each region run its buildings, agents and robots. Ev
 ```
 target utilization = 0.95 + 3 · (margin − normal margin)
 ```
+
+The margin is taken at the list price. If a line loses money once unsold output is counted, that loss is used instead, so it cuts back ([decision 105](../design/decisions.md)).
+
 Utilization moves 10% of the way to its target each week.
 
 ## Factory output mix

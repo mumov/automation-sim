@@ -102,9 +102,9 @@ metrics:
     world: total without work / total
   employment_rate.*:
     group: People and jobs
-    description: Share of the pop's people on a roster (taking hours when there is work; feature worker-pops).
+    description: Full-time-equivalent share of the pop's people actually working this week (on-roster share minus idle roster time; complements unemployment_rate; feature worker-pops).
     unit: share
-    world: total employed / total
+    world: total full-time-equivalent employed / total
   underemployment.*:
     group: People and jobs
     description: Share of the roster's working time that was idle this week. The unemployment benefit pays for it (feature worker-pops).
@@ -144,7 +144,7 @@ metrics:
     world: sum
   real_consumption:
     group: Output and income
-    description: The households' part of real_gdp - what people actually got to consume, at 2026 prices.
+    description: What households actually consumed this week, at 2026 prices - goods bought for consumption (excluding pantry restocking) plus draws from household pantries.
     unit: bn credits / week at 2026 prices
     world: sum
   wage.*:
@@ -523,7 +523,7 @@ metrics:
     world: sum
   producer_fill.*:
     group: Prices and markets
-    description: Share of producers' (and machine upkeep's) needs for this good that was met. Below 1 the good is a bottleneck that limits output elsewhere.
+    description: Share of planned producer inputs and machine upkeep that the available supply can cover before output is cut. Below 1 the good is a bottleneck that limits output elsewhere.
     unit: share
     world: weighted by producers' demand
   output.factory.*:
@@ -540,7 +540,7 @@ metrics:
     world: the frontier (highest region)
   research_share:
     group: Technology and capital
-    description: Owners' research spending as a share of their investment. In 2026 it follows R&D data (research as a share of GDP, minus what the government pays), so it differs by region; afterwards it stays at least that, more when the bills research could cut grow faster than investment; at most 30%.
+    description: Share of owners' funded investment budget allocated to research. When the budget is zero, the indicator retains the planned allocation share. In 2026 it follows R&D data (research as a share of GDP, minus what the government pays), so it differs by region; afterwards it stays at least that, more when the bills research could cut grow faster than investment; at most 30%.
     unit: share
     world: total / total
   research_units:

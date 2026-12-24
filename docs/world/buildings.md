@@ -28,9 +28,7 @@ All buildings belong to the region's owners. The factory chooses its mix by marg
 
 ## How much gets produced
 1. **Planned output** per line = `buildings × unit_capacity × utilization × mix × building_efficiency × automation_throughput` (the mix only matters for the factory). Owners set utilization and the mix (see [Owners' decisions](owners.md)).
-2. **Limits:** each line is limited by its scarcest input. The model makes three passes:
-    - **goods** limits come from the latest pass;
-    - the **labor** limit keeps the tightest value seen, because labor supply is fixed within a week. Otherwise output flips between the plan and near zero ([decision 12](../design/decisions.md)).
+2. **Limits:** each line is limited by its scarcest input. Output tightens monotonically across passes until every active line receives all of its material inputs and labor (no line produces beyond delivered inputs; [decision 99](../design/decisions.md)). Planned input fill (`producer_fill.*`) and planned labor demand (`labor_fill.*`) are still measured before the cut so bottlenecks send signals to factory mix, wages, and machine building.
 3. Production technology lowers every non-labor input by `T_production^−0.3` and increases output per building by `T_production^production_capacity_exp` (see [Technology](technology.md)).
 
 ## Building, maintenance, and derelicts

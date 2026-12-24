@@ -221,7 +221,9 @@ def build(w: World, resolution: str = "year") -> dict:
         rows = h[m]
         series[m] = {r: [_num(rows[t][i]) for t in ticks] for i, r in enumerate(c.regions)}
         series[m]["world"] = [_num(rows[t][c.R]) for t in ticks]
-    levers = w.levers.describe()
+    levers = w.describe_levers()
+    keep = ("lever", "description", "unit", "global", "overrides", "tax_auto", "tax_scale", "effective")
+    tax_mode = {r: ("auto" if bool(w.tax_auto[i]) else "manual") for i, r in enumerate(c.regions)}
     return {
         "about": {
             "title": "Automation Sim run report",
@@ -240,8 +242,8 @@ def build(w: World, resolution: str = "year") -> dict:
             "units": UNITS_NOTE,
         },
         "known_issues": _known_issues(),
-        "policy": {"levers": [{k: v for k, v in d.items() if k in ("lever", "description", "unit", "global", "overrides")}
-                              for d in levers],
+        "policy": {"levers": [{k: v for k, v in d.items() if k in keep} for d in levers],
+                   "tax_mode": tax_mode,
                    "action_log": [{**a, "date": c.date_of(a["tick"]).isoformat() if a.get("tick", -1) >= 0 else None}
                                   for a in w.action_log]},
         "checks": checks(w),
@@ -289,12 +291,25 @@ def to_markdown(rep: dict) -> str:
     for d in rep["policy"]["levers"]:
         ov = "; ".join(f"{r}: {_value(v)}" for r, v in d["overrides"].items()) or "–"
         L.append(f"| `{d['lever']}` | {_value(d['global'])} | {ov} | {d['unit']} |")
+    tax_mode = rep["policy"].get("tax_mode")
+    if tax_mode:
+        modes = set(tax_mode.values())
+        if len(modes) == 1:
+            mode = next(iter(modes))
+            L += ["", f"Income tax mode: `{mode}` (all regions)."]
+        else:
+            detail = ", ".join(f"{r}: `{m}`" for r, m in tax_mode.items())
+            L += ["", f"Income tax mode: {detail}."]
     L += ["", "### Lever changes during the game", ""]
     log = rep["policy"]["action_log"]
     if log:
         L += ["| Week | Date | Change |", "|---|---|---|"]
         for e in log:
-            rest = ", ".join(f"{k} {v}" for k, v in e.items() if k not in ("tick", "date") and v is not None)
+            if e.get("action") == "tax_mode":
+                where = e.get("region") or "world"
+                rest = f"tax_mode {e.get('mode')} ({where})"
+            else:
+                rest = ", ".join(f"{k} {v}" for k, v in e.items() if k not in ("tick", "date") and v is not None)
             L.append(f"| {e.get('tick')} | {e.get('date') or 'before the start'} | {rest} |")
     else:
         L.append("None: the levers kept their starting values.")

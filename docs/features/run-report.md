@@ -12,7 +12,7 @@ Reviewing a full run—by a human or an LLM—shouldn't require piecing together
 Generated from the current game state at any tick (including week 0) in two equivalent formats: Markdown and JSON. Sections in order:
 1. **About this file:** date reached, weeks played, seed, `data_hash`, git commit (or `"unknown"`), and units.
 2. **Known issues:** pulled directly from `docs/design/known-issues.md` so reviewers can distinguish known behaviour from new bugs.
-3. **Policy:** current lever values (with regional overrides) and the full action log with dates.
+3. **Policy:** current lever values (with regional overrides), regional income tax mode (`auto` or `manual`), and the full action log (lever changes and tax-mode switches) with dates.
 4. **Automatic checks:** each with pass/fail and measured values:
    - money conservation (max drift);
    - no invalid values (NaN, negative people, prices, or capacity);

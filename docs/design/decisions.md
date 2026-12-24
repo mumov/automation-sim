@@ -2,6 +2,15 @@
 
 Why the model is the way it is. Each entry records a decision made while building, and the problem it solved. New entries are added with the feature or fix that makes them; headings name the feature as it is now called.
 
+## Production clearing, owner funding and indicator fixes (2026-12-24)
+99. **A line never produces beyond the inputs it was delivered.** The three clearing passes took the goods limit from the latest pass only, so in a shortage that feeds on itself (machines needed to make machines) output could bounce back above what its inputs allowed. Output now only tightens from pass to pass. Prices, `producer_fill.*` and the factory mix still see the original orders, so a shortage keeps sending its signal after output is cut.
+100. **Machines' share of work is measured against work done**, not work wanted (`machine_share.*`, and the share that sets automation throughput). The old measure understated automation whenever workers were short.
+101. **`real_consumption` counts what households use:** purchases without pantry restocking, plus what they take from the pantry. `real_gdp` still counts final goods delivered.
+102. **Budget cuts stay consistent.** When owners can't pay for everything, investment is cut along with research, so `research_share` compares like with like. Businesses' losses are settled before owners' purchases are cut. A week cut short for lack of money doesn't erase the work wanted that next week's machines are placed against.
+103. **Tax-mode switches are in the action log and the run report.**
+104. **Robots change kind of work gradually**, under the same rule as agents. Before, all robots in service could jump between manual and service work in one week.
+105. **A line that loses money on what it sells cuts back.** Owners judged a line by its list price and ignored unsold goods, so loss-making lines kept running. Unsold goods alone still don't throttle a line that earns.
+
 ## Owners satiate, hoard and give (feature [owner-spending](../features/owner-spending.md), 2026-12-12)
 95. **Owners' spending grows with their real income per owner to the power 0.7; this replaces the fixed 30% share.** With a fixed share, owners' spending grew with profits (11× in North America by 2044) and hid the demand problem: in 2034 owners already spent more than all North American workers. 0.7 is the elasticity of consumption to lifetime income in US data (Straub 2019). It applies to owners' whole consumption (their needs are a small part of it), in real terms (deflated by their region's consumer prices), and never exceeds their income.
 96. **Cash never funds owners' consumption; it only backs investment** (replaces the consumption part of decision 7). The weekly 2% draw on cash, a third of it consumed, sent all owner money back into demand sooner or later. Now only its investment share is spent; the rest stays as idle cash.
