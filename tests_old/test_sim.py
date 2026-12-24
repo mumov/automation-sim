@@ -181,7 +181,7 @@ def when_eval_hardship_demo(ctx):
 
     def run_week(without, severe):
         v = _clone_world_no_history(w)
-        return v._demography(np.full((R, NP, 2), without), np.full((R, NP, 2), severe), health)
+        return v._demography(np.full((R, NP), without), np.full((R, NP), severe), health)
 
     ctx["calm"] = run_week(0.0, 0.0)
     ctx["short"] = run_week(0.5, 0.0)
@@ -193,7 +193,7 @@ def when_eval_health_demo(ctx):
     w = ctx["demo_world"]
     R, NP = w.cfg.R, w.N.shape[1]
     w.demo["health0"] = np.ones(R)
-    zero = np.zeros((R, NP, 2))
+    zero = np.zeros((R, NP))
     ctx["same_health"] = _clone_world_no_history(w)._demography(zero, zero, np.ones(R))
     ctx["more_health"] = _clone_world_no_history(w)._demography(zero, zero, np.full(R, 2.0))
 
@@ -335,7 +335,7 @@ def then_min_wage_floor(cfg, ctx, region, pct):
     w = ctx["world"]
     i = cfg.ri[region]
     floor = (pct / 100.0) * w.avg_wage0[i]
-    assert (w.preg[i, cfg.WG] * cfg.prod_w[i] >= floor * (1 - 1e-9)).all()
+    assert (w.pay[i] * cfg.prod_w[i] >= floor * (1 - 1e-9)).all()
 
 
 @then(parsers.parse("no region and work type stays below {pct:g}% labor fill for more than {max_weeks:d} consecutive weeks"))
@@ -404,7 +404,7 @@ def then_world_agent_output_bounded(ctx):
 
 @then(
     "every region's initial going-without share is within 1 percentage point of calibrated undernourishment, "
-    "or above it only where even the narrowest income spread leaves the jobless short"
+    "or above it only where even the narrowest income spread leaves a pop short"
 )
 def then_2026_hardship_matches(ctx):
     w = ctx["baseline"]
@@ -413,7 +413,7 @@ def then_2026_hardship_matches(ctx):
         target = w.cfg.undernourished[i]
         if abs(got - target) < 0.01:
             continue
-        # the benefit is too low for the jobless to afford basic needs: the spread calibration
+        # the benefit is too low for some pops to afford basic needs: the spread calibration
         # bottoms out at its narrowest value (0.02) and going without stays above the target
         assert got > target and w.spread[i] < 0.021, (r, got, w.spread[i])
 
@@ -425,50 +425,6 @@ def then_spread_matches_monte_carlo(ctx, samples):
         b = m * np.exp(sig * rng.standard_normal(samples) - sig * sig / 2)
         assert abs(float(_share_below(m, d, sig)) - (b < d).mean()) < 0.01
         assert abs(float(_spent_up_to(m, d, sig)) / np.minimum(b, d).mean() - 1) < 0.01
-
-
-@given("the baseline at year 5")
-def baseline_at_year_5(baseline_year_5, ctx):
-    ctx["world"] = copy.deepcopy(baseline_year_5, {id(baseline_year_5.cfg): baseline_year_5.cfg})
-
-
-@when(parsers.parse("the world runs for {weeks:d} weeks, recording households with and without a job every {every:d} weeks"))
-def run_recording_households(ctx, weeks, every):
-    w = ctx["world"]
-    ctx["households"] = []
-    for k in range(weeks):
-        w.step()
-        if k % every == 0:
-            ctx["households"].append((w.last["hh_groups"]["m"].copy(), w.last["hh_without"].copy()))
-
-
-@then(
-    "within every worker pop and region, whenever jobless households can spend at least 1% less per person "
-    "than employed ones, they go without at least as much"
-)
-def then_jobless_go_without_more(ctx):
-    WI = ctx["world"].cfg.WI
-    checked = 0
-    for m, without in ctx["households"]:
-        emp_m, job_m = m[:, WI, 0], m[:, WI, 1]
-        emp_w, job_w = without[:, WI, 0], without[:, WI, 1]
-        poorer = (job_m > 0) & (job_m < emp_m * 0.99)
-        checked += int(poorer.sum())
-        assert (job_w[poorer] >= emp_w[poorer] - 1e-9).all(), (job_m[poorer], emp_m[poorer], job_w[poorer], emp_w[poorer])
-    assert checked > 0, "expected jobless households that can spend less than employed ones"
-
-
-@then("every worker pop reports employed and jobless households with valid severe hardship ordering")
-def then_worker_pops_have_households(ctx):
-    b = ctx["baseline"]
-    for rec in ctx["pop_records"]["pops"]:
-        if rec["pop"] in b.cfg.worker_pops:
-            hh = rec["households"]
-            assert set(hh) == {"employed", "jobless"}
-            # hardship follows smoothed income, so near-ties in this week's income can go either way
-            if hh["employed"]["income_per_person_week"] > 1.05 * hh["jobless"]["income_per_person_week"]:
-                assert hh["jobless"]["going_without"] >= hh["employed"]["going_without"]
-            assert 0 <= rec["going_without_severe"] <= rec["going_without"] <= 1
 
 
 @then(parsers.parse(
@@ -655,7 +611,7 @@ def then_real_min_wage_follows_cpi(cfg, ctx, region, cpi_min):
     cpi_idx = w._cpi(w._buyer_prices())[i] / w.cpi0[i]
     expected_floor = ctx["min_wage_value"] * w.avg_wage0[i] * cpi_idx
     assert cpi_idx > cpi_min
-    assert (w.preg[i, cfg.WG] * cfg.prod_w[i] >= expected_floor * (1 - 1e-9)).all()
+    assert (w.pay[i] * cfg.prod_w[i] >= expected_floor * (1 - 1e-9)).all()
 
 
 @then(parsers.parse("CPI rises by {lo:g}% to {hi:g}% and both benefits and UBI scale with CPI within {tol:g}%"))
@@ -663,10 +619,9 @@ def then_transfers_keep_real_value(ctx, lo, hi, tol):
     base, shocked = ctx["base"], ctx["shocked"]
     cpi_ratio = shocked.latest("cpi") / base.latest("cpi")
     assert 1.0 + lo / 100.0 < cpi_ratio < 1.0 + hi / 100.0
-    # the benefit for jobless workers (both worlds start with the same jobless); the benefit for idle
-    # time also depends on how much work there was, which the wage shock changes (feature worker-pops)
-    jobless_ben = lambda w: (w.last["ben_p"][:, w.cfg.WI] - w.last["ben_idle_p"]).sum()
-    ben_ratio = jobless_ben(shocked) / jobless_ben(base)
+    # benefit per unworked hour: how many hours go unworked depends on the wage shock
+    rate = lambda w: w.last["ben_p"][:, w.cfg.WI].sum(1) / w.last["claimed"].sum(1)      # per region
+    ben_ratio = (rate(shocked) / rate(base)).mean()
     ubi_ratio = shocked.last["ubi"].sum() / base.last["ubi"].sum()
     assert abs(ben_ratio / cpi_ratio - 1.0) < tol / 100.0
     assert abs(ubi_ratio / cpi_ratio - 1.0) < tol / 100.0

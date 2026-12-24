@@ -114,7 +114,7 @@ def checks(w: World) -> list[dict]:
     # impossible values
     bad = [m for m, rows in h.items() if not np.isfinite(np.array(rows, float)).all()]
     neg = []
-    for name, arr in (("people", w.N), ("employment", w.emp), ("capacity", w.cap), ("robots", w.robots),
+    for name, arr in (("people", w.N), ("hours worked", w.worked), ("capacity", w.cap), ("robots", w.robots),
                       ("buildings", w.buildings), ("derelicts", w.derelicts),
                       ("build_progress", w.build_progress), ("repair_progress", w.repair_progress),
                       ("wear", w.wear), ("derelict_decay", w.derelict_decay)):
@@ -126,8 +126,8 @@ def checks(w: World) -> list[dict]:
         neg.append("prices")
     if (w.agents <= 0).any():
         neg.append("agents")
-    if (w.emp > w.N * (1 + 1e-9)).any():
-        neg.append("more employed than people")
+    if (w.worked > 1 + 1e-9).any():
+        neg.append("more hours worked than people have")
     out.append({"check": "no impossible values", "status": "pass" if not bad and not neg else "flag",
                 "detail": ("no NaN or infinite values; no negative people, capacity, machines or prices"
                            if not bad and not neg else

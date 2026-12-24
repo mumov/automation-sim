@@ -356,7 +356,7 @@ def page_regions(cfg: Config) -> str:
            "\n## Worker pops\n\nEach worker pop sells one kind of work ([feature worker-pops](../features/worker-pops.md)). "
            "Mental work can be done by agents from any region, physical work by robots in the region. "
            "Difficulty scales the midpoint of the machines' capability curve; entry rate is the share a week of other "
-           "pops' jobless who can retrain into the pop.\n\n",
+           "pops' people with unsold hours who can retrain into the pop.\n\n",
            table(["Pop", "Work", "Kind", "Difficulty", "Entry rate / week"], pop_rows),
            "\n## Trade distance\n\nUsed for the [import surcharge](../world/goods.md#import-surcharge).\n\n",
            table([""] + cfg.region_names, [[cfg.region_names[i]] + list(row) for i, row in enumerate(cfg.raw["regions"]["distance"])])]

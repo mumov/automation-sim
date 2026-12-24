@@ -9,7 +9,7 @@ Technology drives automation and productivity, so research needs to respond to e
 ## How it works
 
 ### Model
-1. **Researchers and research work.** `researchers` is a mental worker pop ([worker pops](worker-pops.md)) selling `research_work`. Research has a lower machine `difficulty` (`0.45`) than office work (`1.0`), so agents reach high capability in research earlier than in office work. It has the lowest retraining entry rate (`retrain_in: 0.0005`/week); jobless researchers retrain into other pops at those pops' rates.
+1. **Researchers and research work.** `researchers` is a mental worker pop ([worker pops](worker-pops.md)) selling `research_work`. Research has a lower machine `difficulty` (`0.45`) than office work (`1.0`), so agents reach high capability in research earlier than in office work. It has the lowest retraining entry rate (`retrain_in: 0.0005`/week); researchers with unsold hours retrain into other pops at those pops' rates.
 2. **What research buys.** `rd_work_share` (0.7) of research spending buys labor and the rest buys `compute`. In 2026, each region's total R&D spending equals its `rd_gdp_share` of GDP: the labor share pays `research_work` (researchers and research agents) first, and the remainder buys `knowledge_work` (support staff) in that region's fixed 2026 proportion. Government R&D ([`rd_funding`](../playing/levers.md#rd_funding)) pays its share of revenue and owners pay the rest.
 3. **Cost signals.** Each region tracks three smoothed weekly bills at planned output:
    - **mental work:** all mental work needed × its wage (office and research, human or agent);
@@ -44,7 +44,7 @@ Technology drives automation and productivity, so research needs to respond to e
 - **Spillover:** a region doing no research closes ~20% of its gap to the frontier per year.
 - **Budget bounds:** owners' research stays between each region's 2026 floor (clamped to `[rd_min, rd_max]`) and `rd_max`.
 - **Research automates first:** at the same agent tech level, `φ` for `research_work` exceeds `knowledge_work`; in the baseline, research passes 96% capability before office work in every region (`tests/test_researchers.py`).
-- **Retraining:** jobless workers move into `researchers` only when research has unfilled openings, at `retrain_in`.
+- **Retraining:** people with unsold hours move into `researchers` when research pays more, at `retrain_in`.
 
 ## Open questions
 - **Research rework (planned):** split research inputs into intelligence and capital (labs), and let owners allocate R&D across fields by extrapolated returns instead of the 2026 floor and bill-driven split.

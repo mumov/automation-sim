@@ -9,9 +9,26 @@ prices:
   min_price: 0.001
   transport_tau: 0.03      # import surcharge per unit of distance
 wages:
-  eta: 0.02
-  clip: 0.3
-  price_link: 0.7            # share of each week's CPI change passed into wages (0 = none, 1 = full)
+  eta: 0.02                  # settle-in only (before 2026): wage adjustment speed per tick
+  clip: 0.3                  # ... and the max relative excess used per tick
+  price_link: 0.7            # share of each week's CPI change passed into the wages both sides expect (0 = none, 1 = full)
+
+# From 2026 wages come from weekly offers of hours (feature negotiated-wages).
+negotiation:
+  bid_reach: 0.5             # no bid goes further than this above the wage the employer expects
+  going_rate_speed: 0.10     # how fast the price of machine work, and owners' plans, follow agreed wages
+  rules:                     # the same for both sides; rates are shares per week
+    spread: 0.05             # distance between neighbouring individual prices, share of the price
+    weights: [0.10, 0.25, 0.55, 0.07, 0.03]   # hours from 2 spreads easier to 2 spreads better than expected
+    split: 3                 # prices each share is spread over, evenly, up to halfway to the neighbouring ones
+    steps: 4                 # rungs between the expected price and the private limit
+    concede_slow: 0.03       # way to the limit conceded after a week without trades, with ample reserves
+    concede_fast: 0.35       # ... and with none
+    relax: 0.25              # share of a concession withdrawn after a week that sold everything
+    learn_slow: 0.05         # weight of one week's evidence in the expected price, with ample reserves
+    learn_fast: 0.15         # ... and with none
+    miss: 0.10               # how far the expected price seems off after a week without trades
+    patience: 4.0            # weeks of reserves (a pop's basic needs, an employer's stock) at which urgency has fallen to 1/e
 
 production:
   util_lambda: 0.10        # how fast utilization moves to its target
@@ -93,8 +110,7 @@ people:
   health_care_effect: 0.3     # death rates x (health care per person / 2026) ^ -this
 
 # One rule for every weekly move, human or machine (feature worker-pops): the share of a pool that
-# moves is min(sensitivity x relative gain, max_share). Quitting (benefit over wage), rejoining (wage over
-# benefit), retraining (income gap x retrain_in), robots and agents entering and leaving service
+# moves is min(sensitivity x relative gain, max_share). Retraining (income gap x retrain_in), robots and agents entering and leaving service
 # (earnings over running cost) and agents moving to better placements. Idle agents entering service
 # are not held to max_share.
 switching:

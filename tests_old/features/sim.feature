@@ -90,21 +90,11 @@ Feature: Core simulation invariants and dynamics
 
   Scenario: 2026 hardship matches calibrated undernourishment within one percentage point
     Given the 2026 to 2050 baseline simulation
-    Then every region's initial going-without share is within 1 percentage point of calibrated undernourishment, or above it only where even the narrowest income spread leaves the jobless short
+    Then every region's initial going-without share is within 1 percentage point of calibrated undernourishment, or above it only where even the narrowest income spread leaves a pop short
 
   Scenario: Household lognormal spread formulas match Monte Carlo sampling
     Given lognormal household budget test cases
     Then analytical share-below and spent-up-to formulas match 100000 sampled households within 1%
-
-  Scenario: Jobless households go without at least as much as employed households when they can spend less
-    Given the baseline at year 5
-    When the world runs for 104 weeks, recording households with and without a job every 4 weeks
-    Then within every worker pop and region, whenever jobless households can spend at least 1% less per person than employed ones, they go without at least as much
-
-  Scenario: Pop view records expose employed and jobless household breakdowns
-    Given the 2026 to 2050 baseline simulation
-    When pop records are fetched for "north_america"
-    Then every worker pop reports employed and jobless households with valid severe hardship ordering
 
   Scenario: Machine pops appear by role with accurate counts, earnings, and idle robot capital
     Given the 2026 to 2050 baseline simulation

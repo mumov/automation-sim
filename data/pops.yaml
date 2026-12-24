@@ -1,7 +1,7 @@
 # Starting pops per region (same order as regions.yaml).
 # Napkin values loosely based on ILO / World Bank / IFR orders of magnitude.
 #   capitalist_share:   share of population in the owner class
-#   unemployed_share:   share of workers without a job in 2026 (also the 'normal' rate for wage setting)
+#   unemployed_share:   share of working time spent between jobs in 2026; pops offer the rest for sale
 #   participation:      workers per person (the rest are dependents)
 #   undernourished:     share of people who can't afford all their basic needs in 2026
 #       (rough FAO undernourishment); sets how spread out incomes are within each
@@ -28,8 +28,8 @@ pops:
 #              (= the weekly wage at the start), per region
 #   difficulty: scales the midpoint of the machines' capability curve for this work
 #              (1 = the machine's general curve; below 1, machines can do it earlier)
-#   retrain_in: share a week of the jobless of other pops who can move into this pop
-#              while it has jobs its own jobless can't fill
+#   retrain_in: share a week of other pops' people with unsold hours who can move into this pop
+#              while it has work its own hours can't fill
 workers:
   knowledge_workers:
     work: knowledge_work

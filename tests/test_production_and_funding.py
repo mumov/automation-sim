@@ -92,12 +92,12 @@ def cuts_back(world, ctx):
 
 
 # machines' share
-@given("a world with many agents and no human researchers")
+@given("a world with many agents and few human researchers")
 def researcher_shortage(world):
     c = world.cfg
     world.T["agent"][:] = 2.0
     world.agents *= 5.0
-    world.emp[:, c.WI[c.works.index("research_work")]] = 0.0
+    world.offered[:, c.works.index("research_work")] *= 0.1
     world.M_cap *= 5.0
     world.inc_s[:, 0] *= 5.0
 
@@ -241,3 +241,59 @@ def low_pay_region_staffed(ctx):
     by_region = ctx["placed"][ctx["na"], :, ctx["m"]]
     assert by_region[ctx["na"]] == pytest.approx(4.0)
     assert by_region[ctx["sa"]] == pytest.approx(4.0)
+
+
+# shortages end
+@given("a world short of chips where Africa's stock is empty and the others hold less than they aim for")
+def chips_short(world, ctx):
+    c, g = world.cfg, world.cfg.gi["chips"]
+    ones = np.ones((c.R, c.G))
+    avail, target = ones * 50.0, ones * 100.0
+    avail[c.ri["africa"], g] = 0.0
+    ctx["stk"] = dict(avail=avail, target=target, own=ones * 0.0)
+    ctx["made"], ctx["want"] = ones * 90.0, ones * 100.0
+
+
+@when("lines cut back by the share of chips they miss, round after round")
+def cut_back(world, ctx):
+    g = world.cfg.gi["chips"]
+    want, ctx["fill"] = ctx["want"], []
+    for _ in range(10):
+        rel = world._release(want, want, ctx["made"], ctx["stk"])
+        fill = min((ctx["made"] + rel)[:, g].sum() / want[:, g].sum(), 1.0)
+        ctx["fill"].append(fill)
+        want = want * fill
+
+
+@then("supply meets the chips lines still want within ten rounds")
+def shortage_closes(ctx):
+    assert ctx["fill"][0] < 1
+    assert ctx["fill"][-1] >= 1 - 1e-9
+
+
+@given("a world with many agents and a normal week behind it")
+def agents_at_work(world, ctx):
+    world.agents = world.agents * 5
+    for _ in range(8):
+        world.step()
+    ctx["before"] = world.last["lab"]["M"].sum()
+
+
+@when("a power failure stops most lines for one week and then ends")
+def power_failure(world, ctx):
+    c = world.cfg
+    line = [o for _, o in c.lines].index("energy")
+    b = c.line_building[line]
+    cap, stock = world.cap.copy(), world.stock_comm.copy()
+    world.cap[:, b] *= 0.05
+    world.stock_comm[:] = 0.0
+    q = world.last["Q"].sum()
+    world.step()
+    assert world.last["Q"].sum() < 0.5 * q
+    world.cap, world.stock_comm = cap, stock
+    world.step()
+
+
+@then("agents do about as much work as before the failure")
+def back_to_work(world, ctx):
+    assert world.last["lab"]["M"].sum() > 0.8 * ctx["before"]

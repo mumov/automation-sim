@@ -16,13 +16,13 @@ levers:
     unit: share
     default: {agents: 0.0, robots: 0.0}
   unemployment_benefit:
-    description: Weekly benefit for unworked time, as a share of the region's 2026 average wage, adjusted for consumer prices. Jobless workers get all of it; employed workers with too few hours get it for their idle time. Workers quit when it pays more than a full week's wage after tax. The default (0.25) is a little below what a minimum-wage manual job pays after income tax.
+    description: Weekly benefit for unworked time, as a share of the region's 2026 average wage, adjusted for consumer prices. Every hour a pop doesn't work is paid, sold or not, so no pop sells an hour for less after tax than the benefit pays. The default (0.25) is a little below what a minimum-wage manual job pays after income tax.
     min: 0.0
     max: 1.5
     unit: share of 2026 wage (real)
     default: 0.25
   minimum_wage:
-    description: Lowest weekly wage anyone may be paid, as a share of the region's 2026 average wage, adjusted for consumer prices. Below it, jobless people stay jobless instead of undercutting agents and robots.
+    description: Lowest weekly wage anyone may be paid, as a share of the region's 2026 average wage, adjusted for consumer prices. No pop sells an hour for less, even when machines are cheaper.
     min: 0.0
     max: 1.0
     unit: share of 2026 wage (real)
@@ -46,7 +46,7 @@ levers:
     unit: × 2026 real per person
     default: 1.0
   retraining_subsidy:
-    description: Speeds up retraining of jobless workers into the other kind of work (0 = normal speed, 1 = four times as fast).
+    description: Speeds up retraining of workers with unsold hours into other kinds of work (0 = normal speed, 1 = four times as fast).
     min: 0.0
     max: 1.0
     unit: intensity

@@ -20,7 +20,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from . import fiscal
+from . import fiscal, negotiation
 from .config import CAP, K, Config
 from .levers import LeverChange, Levers
 
@@ -84,9 +84,9 @@ def switch_share(gain, sensitivity, cap=1.0):
 
 def retraining(looking, income, rate, sensitivity=1.0, boost=1.0, premium=None, cap=1.0):
     """People a week who retrain from each worker pop to each other one, (R, source, destination)
-    (feature worker-pops). looking (R, NW): people looking for other work (idle roster time in
-    full-time people plus everyone off the roster); income (R, NW): what a person on each pop's roster
-    gets a week (worked share x wage after tax + idle share x benefit). From a to b:
+    (feature worker-pops). looking (R, NW): people looking for other work (unsold hours in
+    full-time people); income (R, NW): what a person in each pop gets for the hours they offer in a
+    week (sold share x wage after tax + unsold share x benefit). From a to b:
     looking[a] x min(sensitivity x gap, cap) x rate[b] x boost, gap = max(income[b] / income[a] / r - 1, 0).
     r stands in for the cost of training until education is priced: premium (R, NW) is each pop's
     2026 full-week wage after tax, and r = max(premium[b] / premium[a], 1), so moving up the pay
@@ -142,14 +142,14 @@ class World:
         R, G, L, B = c.R, c.G, c.L, c.B
         NP, NW, WI = c.NP, c.NW, c.WI
         pop = c.population
-        # N: people per pop. emp: people in households whose worker has a job
-        # (same unit as N; employment rate = emp / N). Owners count as employed.
+        # N: people per pop. offered: share of each worker pop's hours it offers (feature
+        # negotiated-wages); the rest is time between jobs, today's unemployment.
         self.N = np.zeros((R, NP))
         self.N[:, CAP] = pop * c.capitalist_share
         rest = pop - self.N[:, CAP]
         self.N[:, WI] = rest[:, None] * c.worker_share
-        self.emp = self.N * (1 - c.unemployed_share[:, None])
-        self.emp[:, CAP] = self.N[:, CAP]
+        self.offered = np.repeat(1 - c.unemployed_share[:, None], NW, axis=1)
+        self.worked = self.offered.copy()   # share of each worker pop's hours worked last week
         # People by age (feature population): (region, pop, [children 0-19, working age 20-64, retired 65+]).
         # Workers per person = working-age share x the share of them in the labor force (lfp),
         # set so 2026 has today's workforce (`participation`).
@@ -206,9 +206,7 @@ class World:
         self.avail_prev = None          # last week's available agents per owner
         self.auto_share_prev = np.zeros((R, NW))  # last week's share of each work done by machines (feature buildings)
         self.prod_last = np.ones((R, L))         # effective throughput per unit of capacity (feature buildings)
-        # Households with and without a job (feature going-without): smoothed net income per person,
-        # (region, pop, [employed, jobless]); and how spread out budgets are within a group.
-        self.inc_pp_s = np.zeros((R, NP, 2))
+        # how spread out budgets are within a pop (feature population)
         self.spread = np.full(R, 0.4)
         self.rd_budget0 = None          # owners' research budget in 2026
         self.rd_share0 = np.zeros(R)          # owners' 2026 research share of investment (set by calibration)
@@ -225,11 +223,18 @@ class World:
         self.rob_next = None            # what the next robot bought earns after tax, per week (R,)
         self.rob_target = None          # robots that could be deployed profitably at planned work (R,)
         self.alloc_s = None             # owners' split of the money for new capital over the options (R, B+1)
-        self.D_want = None              # work wanted last week (R, NW): machines are placed against it
         self.rob_on = None              # robots in service (R,), feature worker-pops; None: all of them
         self.rob_dep_prev = None        # last week's robot placement per physical work (R, n_phys)
         self.rob_unhoused = np.zeros(R)  # robots without commercial storage last week (feature stockpiling)
-        self.fric_share = None          # share of each pop off the rosters at the 2026 start: between jobs (R, NW)
+        # The hours market (feature negotiated-wages): each side's expected wage per unit of work and how far
+        # it concedes, set at the 2026 start. Buyers are the production lines and, last, research (R, L+1, NW).
+        self.rules = negotiation.Rules(**c.params["negotiation"]["rules"])
+        self.pay = np.ones((R, NW))     # last week's agreed wage per unit of work
+        self.ask_exp = None
+        self.ask_con = np.zeros((R, NW))
+        self.bid_exp = None
+        self.bid_con = np.zeros((R, L + 1, NW))
+        self.ben_scale = np.ones(R)     # share of requested benefits paid last week
         self.premium0 = None            # each pop's 2026 full-week wage after tax (R, NW): stands in for training cost
         self.inv_plan = None            # this week's investment plan, for the dashboard
         self.transfers_s = np.zeros(R)
@@ -426,7 +431,8 @@ class World:
         Buffers: while the world market is short, each region draws its stock (below target too) to
         cover its own buyers' share of the shortage. Exports: stock still above target is offered to
         the world while it is short, lambda_release of it a week, or all of it when even producers
-        are short of the good."""
+        are short of the good. Stock on sale at the week's plans stays on sale while lines cut back:
+        withdrawing it as they do would leave the shortage open however far they cut."""
         c = self.cfg
         m = (c.stock_trade & c.is_global)[None, :]
         avail = np.where(m, np.maximum(stk["avail"], 0), 0.0)
@@ -444,7 +450,10 @@ class World:
         offer = excess2 * np.where(severe, 1.0, c.stock["lambda_release"])[None, :]
         tot = offer.sum(0)
         offer *= np.where(tot > short2, short2 / np.maximum(tot, 1e-300), 1.0)[None, :]
-        return np.where(m, local + buffer + offer, 0.0)
+        rel = np.where(m, local + buffer + offer, 0.0)
+        held = np.maximum(stk.setdefault("on_sale", rel) - rel, 0)
+        still = np.maximum(want.sum(0) - (S + rel).sum(0), 0)
+        return rel + held * np.minimum(still / np.maximum(held.sum(0), 1e-300), 1.0)[None, :]
 
     def _update_comm_stocks(self, frozen, S, D, Din, F, Fin, SR, rel, q_restock, q_hh, target, arriving=0.0) -> dict:
         """Owners' stocks after the markets (feature stockpiling): stock sold leaves, restocking arrives,
@@ -526,36 +535,91 @@ class World:
         """Price index of owners' luxury-tier basket (2026 ≈ 1; feature owner-spending)."""
         return (pb * self.cfg.luxury).sum(1)
 
-    def workers(self):
-        """Employed workers (millions) of each worker pop (R, NW)."""
+    def capacity(self):
+        """Work each worker pop could do in a week (R, NW), units (bn): every participating worker full time."""
         WI = self.cfg.WI
-        return self.emp[:, WI] * self.part[:, WI]
+        return self.N[:, WI] * self.part[:, WI] * self.cfg.prod_w * K
 
-    def unemployed_workers(self):
-        """Working-age people without a job, per pop (R, NP); zero for owners."""
-        return (self.N - self.emp) * self.part
+    # ----------------------------------------------------- the hours market
+    def _reserve_weeks(self, pb):
+        """How many weeks of basic needs each worker pop's savings and pantry would cover (R, NW)."""
+        WI = self.cfg.WI
+        need = (self._needs_pp(pb, self.prov_pp)["d1"] * self.N * K)[:, WI]
+        held = np.maximum(self.M_pop[:, WI], 0) + (self.stock_hh * pb[:, None, :]).sum(-1)[:, WI]
+        return negotiation.weeks_covered(held, need)
+
+    def _stock_weeks(self, planned):
+        """How many weeks each line's customers could be served from its region's stock if it stood still
+        (R, L + 1). Goods that can't be stored cover none. Research, last, sells nothing, so it can wait."""
+        c = self.cfg
+        out = c.line_output
+        held = np.where(c.stock_trade[None, :], self.stock_comm, 0.0)[:, out]
+        made = np.stack([planned[:, out == g].sum(1) for g in out], 1)      # lines making the same good share its stock
+        return np.concatenate([negotiation.weeks_covered(held, made), np.full((c.R, 1), np.inf)], 1)
+
+    def _negotiate(self, want, ceiling, planned, pb, pol, ref_wage):
+        """One week's round for every kind of work in every region (feature negotiated-wages).
+        want (R, L+1, NW): hours each line, and research last, bids for (work units); ceiling: the most each
+        could pay per unit; planned (R, L): the output lines plan. Returns the average wage agreed for each work, and the round, for learning
+        once the week's work is known."""
+        c = self.cfg
+        R, NW, B = c.R, c.NW, c.L + 1
+        p = c.params["negotiation"]
+        rules = self.rules
+        t_w = np.stack([pol[f"income_tax.{q}"] for q in c.worker_pops], 1)
+        # sellers accept nothing below the benefit an hour of work costs them, or the minimum wage
+        minimum = pol["minimum_wage"] * ref_wage if self.cpi0 is not None else np.zeros(R)
+        floor = negotiation.least_accepted((pol["unemployment_benefit"] * ref_wage * self.ben_scale)[:, None] / c.prod_w,
+                                           t_w, minimum[:, None] / c.prod_w)
+        floor = np.maximum(floor, c.params["prices"]["min_price"])
+        # employers know the benefit and the minimum wage (both are public), so they don't expect or try less
+        lowest = np.broadcast_to(floor[:, None], self.bid_exp.shape)
+        expect = np.maximum(self.bid_exp, lowest)
+        cap = np.minimum(ceiling, expect * (1 + p["bid_reach"]))
+        hours = self.capacity() * self.offered
+        ask, ask_h = negotiation.offers(self.ask_exp.ravel(), floor.ravel(), self.ask_con.ravel(), hours.ravel(),
+                                        negotiation.SELL, rules)
+        bid, bid_h = negotiation.bids(self.bid_exp, cap, lowest, self.bid_con, want, rules)
+        pts = ask.shape[1]
+        bid, bid_h = (x.reshape(R, B, NW, pts) for x in (bid, bid_h))
+        sold = negotiation.Fills(np.zeros_like(ask), np.zeros_like(ask))
+        got = negotiation.Fills(np.zeros_like(bid), np.zeros_like(bid))
+        pay = self.preg[:, c.WG].copy()
+        for r in range(R):
+            for j in range(NW):
+                who = np.flatnonzero(want[r, :, j] > 0)
+                s = r * NW + j
+                if not len(who) or hours[r, j] <= 0:
+                    continue
+                a, b = negotiation.meet(ask[s: s + 1], ask_h[s: s + 1], bid[r, who, j], bid_h[r, who, j])
+                sold.hours[s], sold.value[s] = a.hours[0], a.value[0]
+                got.hours[r, who, j], got.value[r, who, j] = b.hours, b.value
+                if a.hours.sum() > 0:
+                    pay[r, j] = a.value.sum() / a.hours.sum()
+        return pay, dict(floor=floor, cap=cap, ask_h=ask_h, bid_h=bid_h, sold=sold, got=got, offered=hours,
+                                             hired=sold.hours.sum(1).reshape(R, NW),
+                                             urgency=negotiation.urgency(self._reserve_weeks(pb), rules),
+                                             buyer_urgency=negotiation.urgency(self._stock_weeks(planned), rules))
+
+    def _learn(self, rnd, worked, dcpi):
+        """Both sides revise from the hours they traded. Hours agreed but not needed (goods ran short) count as
+        unsold for the pop. Expected wages follow part of consumer price changes, like the wages themselves."""
+        c = self.cfg
+        used = np.where(rnd["hired"] > 0, np.minimum(worked / np.maximum(rnd["hired"], 1e-300), 1.0), 0.0).ravel()[:, None]
+        sold = negotiation.Fills(rnd["sold"].hours * used, rnd["sold"].value * used)
+        e, k = negotiation.revise(self.ask_exp.ravel(), rnd["floor"].ravel(), self.ask_con.ravel(), rnd["ask_h"], sold,
+                                  rnd["urgency"].ravel(), negotiation.SELL, self.rules)
+        pts = rnd["ask_h"].shape[1]
+        got = negotiation.Fills(rnd["got"].hours.reshape(-1, pts), rnd["got"].value.reshape(-1, pts))
+        be, bk = negotiation.revise(self.bid_exp.ravel(), rnd["cap"].ravel(), self.bid_con.ravel(), rnd["bid_h"].reshape(-1, pts),
+                                    got, np.repeat(rnd["buyer_urgency"].ravel(), c.NW), negotiation.BUY, self.rules)
+        drift = 1 + c.params["wages"]["price_link"] * dcpi
+        self.ask_exp = e.reshape(self.ask_exp.shape) * drift[:, None]
+        self.bid_exp = be.reshape(self.bid_exp.shape) * drift[:, None, None]
+        self.ask_con = k.reshape(self.ask_con.shape)
+        self.bid_con = bk.reshape(self.bid_con.shape)
 
     # ------------------------------------------------------------ consumption
-    def _hh_split(self, budget):
-        """Split each pop's budget between households with and without a job (feature going-without).
-        Returns people (R,NP,2) and budget (R,NP,2). Owners are one group (all 'employed')."""
-        c = self.cfg
-        s = c.savings
-        people = np.stack([self.emp, np.maximum(self.N - self.emp, 0)], -1)
-        people[:, CAP] = [[n, 0.0] for n in self.N[:, CAP]]
-        # income part by smoothed income per person; savings part per head
-        w = people * np.maximum(self.inc_pp_s, 0)
-        w_share = np.where(w.sum(-1, keepdims=True) > 0, w / np.maximum(w.sum(-1, keepdims=True), 1e-300),
-                           people / np.maximum(people.sum(-1, keepdims=True), 1e-300))
-        p_share = people / np.maximum(people.sum(-1, keepdims=True), 1e-300)
-        inc_part = np.maximum((1 - s[None, :]) * self.inc_s, 0)
-        sav_part = np.maximum(budget - inc_part, 0)
-        B = np.maximum(budget, 0)
-        split = inc_part[:, :, None] * w_share + sav_part[:, :, None] * p_share
-        split = split * np.where(split.sum(-1) > 0, B / np.maximum(split.sum(-1), 1e-300), 0)[:, :, None]
-        split[:, CAP] = np.stack([B[:, CAP], np.zeros(c.R)], -1)
-        return people, split
-
     def _needs_pp(self, pb, prov):
         """Basic and everyday needs per person (units, R,NP,G), what public services cover of them,
         and the cost per person of the rest. Public services count first (feature government)."""
@@ -574,18 +638,17 @@ class World:
     def _consume(self, budget: np.ndarray, pb: np.ndarray, prov: np.ndarray | None = None):
         """Tiered purchases. budget (R,NP) bn. prov (R,G): public services each person receives
         (units per person per week); they count toward needs before people shop (feature government).
-        Each pop is split into households with and without a job, and budgets are spread
-        (log-normal) around each group's average (feature going-without). All basic needs have the same
+        Each pop earns and spends together, with budgets spread (log-normal) around its average
+        (feature population). All basic needs have the same
         priority; then everyday needs; whatever is left goes to luxury.
         Returns purchases (R,NP,G), tier fulfilment (R,NP,3), the provision used (R,NP,G),
-        and the household groups (people, average budget per person, needs) for indicators."""
+        and each pop's average budget per person and needs, for indicators."""
         c = self.cfg
         nd = self._needs_pp(pb, prov)
-        people, split = self._hh_split(budget)
-        sig = self.spread[:, None, None]
-        m = np.where(people > 0, split / np.maximum(people * K, 1e-300), 0.0)        # per person, per group
-        d1, d2 = nd["d1"][:, :, None], nd["d2"][:, :, None]
-        c1, c2 = nd["c1"][:, :, None], nd["c2"][:, :, None]
+        sig = self.spread[:, None]
+        npk = self.N * K
+        m = np.where(npk > 0, np.maximum(budget, 0) / np.maximum(npk, 1e-300), 0.0)        # per person
+        d1, d2, c1, c2 = nd["d1"], nd["d2"], nd["c1"], nd["c2"]
         s1 = _spent_up_to(m, d1, sig)
         s12 = _spent_up_to(m, d1 + d2, sig)
         # comfort, then luxury (feature consumer-goods): the first comfort_multiple x the needs basket
@@ -594,32 +657,30 @@ class World:
         s_cf = _spent_up_to(m, d1 + d2 + kc, sig) if c.comfort_multiple > 0 else s12
         s_lux = np.maximum(m - s_cf, 0)
         lux_fill = (_spent_up_to(m, d1 + d2 + c1 + c2, sig) - s12) / np.maximum(c1 + c2, 1e-300)
-        npk = people * K
-        f1 = (npk * s1).sum(-1) / np.maximum(nd["d1"] * self.N * K, 1e-300)           # share of the rest of basic needs bought
-        f2 = (npk * (s12 - s1)).sum(-1) / np.maximum(nd["d2"] * self.N * K, 1e-300)
+        f1 = npk * s1 / np.maximum(nd["d1"] * self.N * K, 1e-300)           # share of the rest of basic needs bought
+        f2 = npk * (s12 - s1) / np.maximum(nd["d2"] * self.N * K, 1e-300)
         f1 = np.where(nd["d1"] > 0, f1, 1.0)
         f2 = np.where(nd["d2"] > 0, f2, 1.0)
         NK = (self.N * K)[:, :, None]
         q = nd["m1"] * NK * f1[:, :, None] + nd["m2"] * NK * f2[:, :, None]
-        q += c.comfort[None, None, :] * (npk * (s_cf - s12)).sum(-1)[:, :, None] / pb[:, None, :]
-        q += c.luxury[None, None, :] * (npk * s_lux).sum(-1)[:, :, None] / pb[:, None, :]
+        q += c.comfort[None, None, :] * (npk * (s_cf - s12))[:, :, None] / pb[:, None, :]
+        q += c.luxury[None, None, :] * (npk * s_lux)[:, :, None] / pb[:, None, :]
         used = (nd["p1"] + nd["p2"]) * NK
         cc1, cc2 = np.maximum(nd["c1"], 1e-300), np.maximum(nd["c2"], 1e-300)
         tiers = np.stack([(nd["c1"] - nd["d1"] * (1 - f1)) / cc1,
                           np.where(nd["c2"] > 0, (nd["c2"] - nd["d2"] * (1 - f2)) / cc2, 1.0),
-                          (people * lux_fill).sum(-1) / np.maximum(self.N, 1e-300)], -1)
+                          lux_fill], -1)
         tiers = np.where(self.N[:, :, None] > 0, tiers, 0.0)
-        groups = dict(people=people, m=m, d1=nd["d1"], c1=nd["c1"])
-        return q, tiers, used, groups
+        return q, tiers, used, dict(m=m, d1=d1, c1=c1)
 
     def _hardship(self, groups, fill_basic):
         """Share of people going without their basic needs, and with less than half of them,
-        per (R,NP,2) group (feature going-without). Going without: can't afford all their basic needs.
+        per pop (R,NP) (feature population). Going without: can't afford all their basic needs.
         A shortage in the shops (fill_basic, usually a few percent) cuts everyone's basic needs
         by that share; it counts towards 'less than half', not towards 'going without'."""
-        fb = np.clip(fill_basic, 1e-9, 1.0)[:, None, None]
-        sig = self.spread[:, None, None]
-        m, d1, c1 = groups["m"], groups["d1"][:, :, None], groups["c1"][:, :, None]
+        fb = np.clip(fill_basic, 1e-9, 1.0)[:, None]
+        sig = self.spread[:, None]
+        m, d1, c1 = groups["m"], groups["d1"], groups["c1"]
         # a household's basic needs met: (c1 - d1 + min(budget, d1)) / c1 * fb
         without = _share_below(m, d1, sig)
         t2 = d1 - c1 * (1 - 0.5 / fb)
@@ -628,23 +689,17 @@ class World:
         return without, severe
 
     def _demography(self, without, severe, health_pp):
-        """Births, aging and deaths for one week (feature population). without / severe: (R,NP,2) shares of
-        people going without their basic needs / with less than half, in households with and
-        without a job. health_pp: health care received per person (R,).
+        """Births, aging and deaths for one week (feature population). without / severe: (R,NP) shares of
+        people going without their basic needs / with less than half. health_pp: health care received per person (R,).
         Returns births, deaths, deaths from hardship (millions a year) and life expectancy."""
         c = self.cfg
         pp = c.params["people"]
         wk = 7 / 365.25
         age, N = self.age, self.N
-        fe = np.where(N > 0, self.emp / np.maximum(N, 1e-300), 0.0)
-        fe[:, CAP] = 1.0
-        share = np.stack([fe, 1 - fe], -1)                         # households with / without a job
         mild = np.clip(without - severe, 0, 1)
-        mult_g = 1 + (pp["hardship_mortality"] - 1) * mild           # (R,NP,2)
-        fam_g = pp["famine_deaths_per_year"] * severe
-        mult = (share * mult_g).sum(-1)
-        fam = (share * fam_g).sum(-1)
-        sev = (share * severe).sum(-1)
+        mult = 1 + (pp["hardship_mortality"] - 1) * mild           # (R,NP)
+        fam = pp["famine_deaths_per_year"] * severe
+        sev = severe
         if self.demo is None:
             # 2026: death rates by age from life expectancy, scaled so the deaths match today's
             # death rate with today's hardship included; births match today's birth rate.
@@ -671,16 +726,9 @@ class World:
         births = d["births"][:, None] * age[:, :, 1] * (1 - pp["famine_birth_cut"] * sev) * wk
         to_w = age[:, :, 0] / pp["years_as_child"] * wk
         to_o = age[:, :, 1] / pp["years_working"] * wk
-        # working-age people on a roster: they die at their group's rate and retire; new adults join
-        # the roster (feature worker-pops)
-        We = age[:, :, 1] * fe
-        rate_we = d["rates"][:, None, 1] * hm[:, None] * mult_g[..., 0] + fam_g[..., 0]
-        We = np.maximum(We * (1 - rate_we * wk - wk / pp["years_working"]), 0) + to_w
         self.age = np.maximum(age + np.stack([births - to_w, to_w - to_o, to_o], -1) - dead, 0)
         self.N = self.age.sum(-1)
         W = self.age[:, :, 1]
-        self.emp = np.where(W > 0, self.N * np.minimum(We / np.maximum(W, 1e-300), 1), 0.0)
-        self.emp[:, CAP] = self.N[:, CAP]
         self.part = np.where(self.N > 0, self.lfp[:, None] * W / np.maximum(self.N, 1e-300), self.part)
         self.pop_peak = np.maximum(self.pop_peak, self.N.sum(1))
         # life expectancy from this week's death rates by age (region averages)
@@ -701,14 +749,13 @@ class World:
         in 2026 matches today's undernourishment (feature going-without)."""
         c = self.cfg
         nd = self._needs_pp(pb, prov)
-        people, split = self._hh_split(budget)
-        m = np.where(people > 0, split / np.maximum(people * K, 1e-300), 0.0)
-        d1 = nd["d1"][:, :, None]
+        m = np.where(self.N > 0, np.maximum(budget, 0) / np.maximum(self.N * K, 1e-300), 0.0)
+        d1 = nd["d1"]
         lo, hi = np.full(c.R, 0.02), np.full(c.R, 2.5)
-        tot = people.sum((1, 2))
+        tot = self.N.sum(1)
         for _ in range(40):
             mid = (lo + hi) / 2
-            share = (people * _share_below(m, d1, mid[:, None, None])).sum((1, 2)) / np.maximum(tot, 1e-300)
+            share = (self.N * _share_below(m, d1, mid[:, None])).sum(1) / np.maximum(tot, 1e-300)
             below = share < c.undernourished
             lo = np.where(below, mid, lo)
             hi = np.where(below, hi, mid)
@@ -727,7 +774,7 @@ class World:
 
     def _place_machines(self, D, pb, pol, active_agents=None, active_robots=None):
         """Where agents and robots are in service this week (feature worker-pops): decided once per
-        week against D (R, NW), the work wanted last week, from last week's placement and the
+        week against D (R, NW), the work this week's plans need, from last week's placement and the
         switching rule; every labor pass of the week uses this placement."""
         c = self.cfg
         R = c.R
@@ -870,9 +917,9 @@ class World:
         return dict(dep_oj=dep_oj, depR=depR, marg=marg, avail=avail, avail_r=avail_r, cost_a=cost_a, ta=ta,
                     v_net=v_net, per=per, prof=prof, order=order, tr=tr, vr_net=vr_net, cost_r=cost_r, mr_=mr_)
 
-    def _labor(self, Q, A, rd_w, pb, pol, pl):
+    def _labor(self, Q, A, rd_w, pb, pol, pl, H):
         """Who does the work (feature worker-pops) at output Q. rd_w (R, NW): work research buys.
-        pl: this week's machine placement (_place_machines). Mental work: placed agents, then local
+        pl: this week's machine placement (_place_machines). H (R, NW): work humans agreed to do. Mental work: placed agents, then local
         humans; physical work: placed robots, then local humans. Machines do at most phi x the work;
         when the work is less, the extra machines idle in service. Returns arrays per region and kind of work (R, NW)."""
         c = self.cfg
@@ -934,7 +981,6 @@ class World:
         room_r = np.where(best_r > cost_r, (capR.sum(1) - avail_r) / np.maximum(avail_r, 1e-9), -1.0)
         rob_marg = best_r * np.clip(room_r / 0.10, 0.0, 1.0)
         # humans fill the rest
-        H = self.workers() * prod * K
         emp = np.clip(D - M, 0, H)
         f = np.where(D > 0, (M + emp) / np.maximum(D, 1e-12), 1.0)
         # the most work the placed machines and all humans can do together: machines do at most phi of it
@@ -1151,8 +1197,8 @@ class World:
         pol = self.levers.resolved()
         NP, NW, WI = c.NP, c.NW, c.WI
         pb = np.ones((R, G))
-        W = self.workers()
-        H = W * c.prod_w * K
+        H = self.capacity() * self.offered
+        W = H / (c.prod_w * K)                 # full-time people at work
         # Machines' work, first guess: agents and robots spread over their kinds of work by the
         # pops' shares. Agents are placed properly from the second pass; robots stay as here.
         Mi, Pi = np.where(c.mental)[0], np.where(~c.mental)[0]
@@ -1181,8 +1227,8 @@ class World:
             aw = H.sum(1) / (W.sum(1) * K)
             t_w = np.stack([pol[f"income_tax.{p}"] for p in c.worker_pops], 1)
             t_c = pol["income_tax.capitalists"]
-            U = self.unemployed_workers()
-            ben_p = pol["unemployment_benefit"][:, None] * aw[:, None] * U * K
+            ben_p = np.zeros((R, NP))
+            ben_p[:, WI] = pol["unemployment_benefit"][:, None] * aw[:, None] * (self.capacity() - H) / c.prod_w
             ben = ben_p.sum(1)
             net = np.zeros((R, NP))
             net[:, WI] = H * (1 - t_w) + ben_p[:, WI]
@@ -1195,12 +1241,8 @@ class World:
             rd_g = pol["rd_funding"] * rev
             pub = pol["public_spending"] * np.maximum(rev - ben - rd_g, 0)
             prov = self._provision_pp(0.6 * pub, 0.4 * pub)
-            # households with and without a job, and the income spread (feature going-without)
+            # the income spread (feature population)
             self.inc_s = net.copy()
-            emp_n = np.maximum(self.emp * K, 1e-300)
-            job_n = np.maximum((self.N - self.emp) * K, 1e-300)
-            self.inc_pp_s[:, WI] = np.stack([H * (1 - t_w) / emp_n[:, WI], ben_p[:, WI] / job_n[:, WI]], -1)
-            self.inc_pp_s[:, CAP] = np.stack([net[:, CAP] / np.maximum(self.N[:, CAP] * K, 1e-300), np.zeros(R)], -1)
             self._calibrate_spread(budget, pb, prov)
             q, _, _, _ = self._consume(budget, pb, prov)
             f = q.sum(1)
@@ -1353,12 +1395,14 @@ class World:
 
     def _mark_start(self):
         c = self.cfg
+        self.pay = self.preg[:, c.WG].copy()
         self.wage0 = self.preg[:, c.WG].copy()      # wage per unit of each work in 2026 (R, NW)
-        NW_ = self.N[:, c.WI]
         pol = self.levers.resolved()
         t_w = np.stack([pol[f"income_tax.{p}"] for p in c.worker_pops], 1)
         self.premium0 = self.wage0 * c.prod_w * (1 - t_w)
-        self.fric_share = np.where(NW_ > 0, np.maximum(NW_ - self.emp[:, c.WI], 0) / np.maximum(NW_, 1e-300), 0.0)
+        # both sides start out expecting the 2026 wage (feature negotiated-wages)
+        self.ask_exp = self.wage0.copy()
+        self.bid_exp = np.repeat(self.wage0[:, None, :], c.L + 1, axis=1)
         self.avg_wage0 = self.avg_wage.copy()      # credits per worker per week in 2026
         self.money0 = self.total_money()
         self.cpi0 = self._cpi(self._buyer_prices())  # 2026 consumer prices per region (feature indexation)
@@ -1622,10 +1666,10 @@ class World:
         cpi_now = self._cpi(pb)
         ref_wage = self.avg_wage0 * (cpi_now / self.cpi0) if self.cpi0 is not None else self.avg_wage
         part = self.part
-        ben_requested = pol["unemployment_benefit"][:, None] * ref_wage[:, None] * self.unemployed_workers() * K
+        cap_units = self.capacity()             # work each pop could do; benefits pay for what it doesn't
         ubi_requested = (pol["basic_income"] * ref_wage * K)[:, None] * part[:, WI] * self.N[:, WI]
         requested = dict(zip(fiscal.SPENDING, ((q_pub_requested * pb).sum(1), rd_requested,
-                                               ben_requested.sum(1), ubi_requested.sum(1))))
+                                               np.zeros(R), ubi_requested.sum(1))))
         q_inv = np.zeros((R, G))
         q_inv[:, gcp] = cp_val.sum(1) / pb[:, gcp]
         q_inv[:, grb] = rb_val / pb[:, grb]
@@ -1643,6 +1687,9 @@ class World:
         operating_scale = np.ones(R)
         owner_cut = np.ones(R)
         restock_scale = np.ones(R)
+        rnd = None                              # this week's round of offers, settled once
+        H = cap_units * self.offered
+        pay = self.preg[:, c.WG].copy()         # what an agreed human hour pays, per unit of work
         max_trials = 64
         # Reserve enough final passes for a funding failure to propagate through
         # all regions: suspend unfunded orders/operations rather than overdrawing.
@@ -1665,7 +1712,7 @@ class World:
             private_demand = qc.sum(1)
             rd_gov = rd_requested * scale
             rd_val = rd_cap + rd_gov
-            rd_w = self._rd_work(rd_val * kshare, self.preg)       # work research buys (units)
+            rd_w = self._rd_work(rd_val * kshare, self.preg)   # work research buys (units)
             q_rd = np.zeros((R, G))
             q_rd[:, gc] = rd_val * (1 - kshare) / pb[:, gc]
             q_pub = q_pub_requested * scale[:, None]
@@ -1674,21 +1721,38 @@ class World:
                 fixed = fixed + q_restock
             # 4/5 labor, goods, production: tighten output monotonically until every active line
             # gets all of its material inputs and labor (no line produces beyond delivered inputs).
-            Q0 = self.cap[:, c.line_building] * self.util * self.mix * productivity * line_scale
+            Q_plan = self.cap[:, c.line_building] * self.util * self.mix * productivity
+            Q0 = Q_plan * line_scale
             active_agents = self.agents * mach_scale
-            Q = Q0
             need = A > 0
+            # machines are placed against the work this week's plans need, before any shortage: placing them
+            # against work a shortage had cut would take them out of service and make the shortage permanent
+            D_ref = self._work_demand(Q_plan, A) + rd_w
+            pl = self._place_machines(D_ref, pb, pol, active_agents, self.robots * mach_scale)
+            if not frozen and rnd is None:
+                # hours are negotiated once a week (feature negotiated-wages): lines and research bid for the
+                # work machines leave, at the output they plan
+                first = self._labor(Q0, A, rd_w, pb, pol, pl, H)
+                human = np.where(first["D"] > 0, 1 - first["M"] / np.maximum(first["D"], 1e-300), 0.0)
+                want = np.concatenate([Q0[:, :, None] * A[:, :, c.WG], rd_w[:, None, :]], 1) * human[:, None, :]
+                # the most a line could pay: the wage at which its owners would stop it (supply curve)
+                stop = mrel_ref - u0 / pp["supply_slope"]
+                lab_unit = (A[:, :, c.WG] * pb[:, None, c.WG]).sum(-1)
+                worth = np.maximum(out_price * (1 - stop) - (unit_cost - lab_unit), 0) / np.maximum(lab_unit, 1e-300)
+                ceiling = np.full((R, L + 1, NW), np.inf)
+                ceiling[:, :L] = worth[:, :, None] * pb[:, None, c.WG]
+                pay, rnd = self._negotiate(want, ceiling, Q0, pb, pol, ref_wage)
+                # a region's owners put the hours they bought to work on whichever of their lines can use them
+                H = rnd["hired"]
             goods_lim = np.ones_like(Q0)
             lab_lim = np.ones_like(Q0)
             q_scale = np.ones_like(Q0)
-            # machines are placed once a week, against the work wanted last week (feature worker-pops)
-            D_ref = self.D_want if self.D_want is not None else self._work_demand(Q0, A) + rd_w
-            pl = self._place_machines(D_ref, pb, pol, active_agents, self.robots * mach_scale)
+            Q = Q0
             # Prioritize cutting lines that do not produce a currently-short good so upstream
             # producers (e.g. machines, energy, chips) keep supplying net inputs while downstream
             # consumers absorb the shortage; fall back to cutting all lines if still short.
             for _pass in range(60):
-                lab = self._labor(Q, A, rd_w, pb, pol, pl)
+                lab = self._labor(Q, A, rd_w, pb, pol, pl, H)
                 q_up = self._upkeep(lab, active_agents)
                 D, Din, S, F, SR, Fin, rel = self._clear(Q, A, fixed, q_up, stk)
                 Fg = np.where(c.is_labor[None, :], 1.0, Fin)
@@ -1732,7 +1796,7 @@ class World:
                 # A cut to an upstream line can starve another line. Each pass removes
                 # at least one active line, so even cyclic recipes terminate.
                 while True:
-                    lab = self._labor(Q, A, rd_w, pb, pol, pl)
+                    lab = self._labor(Q, A, rd_w, pb, pol, pl, H)
                     q_up = self._upkeep(lab, active_agents)
                     D, Din, S, F, SR, Fin, rel = self._clear(Q, A, fixed, q_up, stk)
                     material_short = (need & (Fin[:, None, :] < 1 - 1e-6)).any(-1)
@@ -1744,7 +1808,7 @@ class World:
                     lab_lim[blocked & labor_short] = 0.0
                     Q[blocked] = 0.0
             # labor wanted if only goods (not workers) limited output: sets vacancies
-            lab_plan = self._labor(Q0 * goods_lim, A, rd_w, pb, pol, pl)
+            lab_plan = self._labor(Q0 * goods_lim, A, rd_w, pb, pol, pl, H)
             # planned producer input fill (at labor-limited output Q0 * lab_lim vs actual supply S):
             # signals material bottlenecks to factory mix, prices, and producer_fill.* even after Q is cut
             Din_plan = ((Q0 * lab_lim)[:, :, None] * A).sum(1)
@@ -1758,13 +1822,16 @@ class World:
             Fin_plan[:, rg_mask] = np.where(Din_plan[:, rg_mask] > 0,
                                             np.minimum(1.0, S[:, rg_mask] / np.maximum(Din_plan[:, rg_mask], 1e-12)), 1.0)
             fw = lab["f"]
+            # machine work is paid the going rate; humans what they agreed. Buyers pay the average of the two
             wage = self.preg[:, c.WG]
+            done_all = lab["M"] + lab["emp"]
+            wage_paid = np.where(done_all > 0, (lab["M"] * wage + lab["emp"] * pay) / np.maximum(done_all, 1e-300), wage)
             # 7 money flows ---------------------------------------------------
             nonlab = ~c.is_labor
             spend_goods = lambda q: (q * F * pb)[:, nonlab].sum(1)
             line_rev = (S * SR * ps)[:, nonlab].sum(1)
             line_inputs = ((Din - q_up) * Fin * pb)[:, nonlab].sum(1)
-            line_labor = (lab["D_lines"] * fw * wage).sum(1)
+            line_labor = (lab["D_lines"] * fw * wage_paid).sum(1)
             agent_rev = lab["agent_rev_owner"]
             robot_rev = lab["robot_rev"]
             tax_robots = pol["automation_tax.robots"] * robot_rev
@@ -1783,23 +1850,21 @@ class World:
             cons = np.stack([spend_goods(qc[:, k]) for k in range(NP)], 1)
             inv_spent_cp = q_inv[:, gcp] * F[:, gcp] * pb[:, gcp]
             inv_spent_rb = q_inv[:, grb] * F[:, grb] * pb[:, grb]
-            rd_k_spent = (rd_w * fw * wage).sum(1)
+            rd_k_spent = (rd_w * fw * wage_paid).sum(1)
             rd_c_spent = q_rd[:, gc] * F[:, gc] * pb[:, gc]
             rd_spent = rd_k_spent + rd_c_spent
             cap_share_rd = np.where(rd_val > 0, rd_cap / np.maximum(rd_val, 1e-12), 0)
             rd_spent_cap = rd_spent * cap_share_rd
             rd_spent_gov = rd_spent - rd_spent_cap
             pub_spent = spend_goods(q_pub)
-            gross = lab["emp"] * wage                     # wages per worker pop (R, NW)
+            gross = lab["emp"] * pay                     # wages per worker pop (R, NW)
             tax_w = np.stack([pol[f"income_tax.{p}"] for p in c.worker_pops], 1) * gross
-            # the benefit also pays for the idle time of the employed (feature worker-pops)
-            idle_units = np.maximum(lab["H"] - lab["emp"], 0)              # work the employed could have done (R, NW)
-            ben_idle_req = pol["unemployment_benefit"][:, None] * ref_wage[:, None] * idle_units / c.prod_w
-            ben_req_all = ben_requested.copy()
-            ben_req_all[:, WI] += ben_idle_req
-            requested["unemployment_benefits"] = ben_req_all.sum(1)
-            ben_p = ben_req_all * scale[:, None]
-            ben_idle_p = ben_idle_req * scale[:, None]
+            # the benefit pays for every unworked hour, and pops claim them all (feature negotiated-wages)
+            ben_req = np.zeros((R, NP))
+            _, claimed, _, ben_req[:, WI] = negotiation.benefit_claim(
+                cap_units / c.prod_w, lab["emp"] / c.prod_w, pol["unemployment_benefit"][:, None] * ref_wage[:, None])
+            requested["unemployment_benefits"] = ben_req.sum(1)
+            ben_p = ben_req * scale[:, None]
             ben = ben_p.sum(1)
             ubi = ubi_requested * scale[:, None]
             transfers = ben + ubi.sum(1)
@@ -1821,7 +1886,7 @@ class World:
                     # so profitable lines keep running while owners stay solvent.
                     lo = c.line_output
                     in_unit = (A[:, :, nonlab] * (Fin[:, nonlab] * pb[:, nonlab])[:, None, :]).sum(-1)
-                    lab_unit = (A[:, :, c.WG] * (fw * wage)[:, None, :]).sum(-1)
+                    lab_unit = (A[:, :, c.WG] * (fw * wage_paid)[:, None, :]).sum(-1)
                     line_net = Q * (SR[:, lo] * ps[:, lo] - in_unit - lab_unit)
                     mach_net = lab["agent_rev_net_owner"] + robot_rev - tax_robots - upkeep
                     for r in np.flatnonzero(insolvent):
@@ -1900,12 +1965,6 @@ class World:
         self.avail_prev = pl["avail"]
         self.rob_on = lab["robots_dep"].copy()      # robots in service: those at work (feature worker-pops)
         self.rob_dep_prev = lab["robots_dep_w"].copy()
-        if attempt < fallback_trial or self.D_want is None:
-            if self.D_want is None:
-                self.D_want = lab_plan["D"].copy()          # work wanted: next week's machines are placed against it
-            else:
-                keep_d = ((lab_plan["D"] <= 1e-12) & (attempt > 0)) | (operating_scale < 1.0 - 1e-9)[:, None] | (owner_cut < 0.5)[:, None]
-                self.D_want = np.where(keep_d, self.D_want, lab_plan["D"])
         if not frozen:
             done_w = lab["M"] + lab["emp"]
             self.auto_share_prev = np.where(done_w > 1e-12, lab["M"] / np.maximum(done_w, 1e-12), 0.0)
@@ -1920,14 +1979,6 @@ class World:
         net = np.zeros((R, NP))
         net[:, CAP] = net_cap
         net[:, WI] = gross - tax_w + ben_p[:, WI] + ubi_all
-        # net income per person in households with and without a job (feature going-without)
-        share_e = np.where(self.N > 0, self.emp / np.maximum(self.N, 1e-300), 0.0)
-        net_hh = np.zeros((R, NP, 2))
-        net_hh[:, WI] = np.stack([gross - tax_w + ben_idle_p + ubi_all * share_e[:, WI],
-                                  ben_p[:, WI] - ben_idle_p + ubi_all * (1 - share_e[:, WI])], -1)
-        net_hh[:, CAP, 0] = net_cap
-        people_hh = hh_groups["people"]
-        pp = np.where(people_hh > 0, net_hh / np.maximum(people_hh * K, 1e-300), self.inc_pp_s)
         self.M_pop[:, WI] += net[:, WI] - cons[:, WI]
         self.M_cap += owner_change
         if not financed:
@@ -1943,7 +1994,6 @@ class World:
         # smoothed incomes
         a = hh["income_smoothing"]
         self.inc_s += a * (net - self.inc_s)
-        self.inc_pp_s += a * (pp - self.inc_pp_s)
         self.gov_rev_s += a * (gov_rev - self.gov_rev_s)
         self.transfers_s += a * (transfers - self.transfers_s)
         emp_workers = (lab["emp"] / (c.prod_w * K)).sum(1)
@@ -1971,27 +2021,22 @@ class World:
         self.preg[:, rg] = np.maximum(self.preg[:, rg] * (1 + pr_["eta"] * exr), pr_["min_price"])
         wp = P["wages"]
         sens, cap = P["switching"]["sensitivity"], P["switching"]["max_share"]
-        # the benefit's lead over a full week's wage after tax, and the wage's lead over the benefit
-        # (feature worker-pops): the unwilling share of a roster quits and withholds its hours
         t_w = np.stack([pol[f"income_tax.{p}"] for p in c.worker_pops], 1)
         ben_pw = (pol["unemployment_benefit"] * ref_wage * scale)[:, None]
-        net_full = wage * c.prod_w * (1 - t_w)
-        ben_lead = np.where(net_full > 0, np.maximum(ben_pw / np.maximum(net_full, 1e-300) - 1, 0),
-                            np.where(ben_pw > 0, np.inf, 0.0))
-        wage_lead = np.where(ben_pw > 0, np.maximum(net_full / np.maximum(ben_pw, 1e-300) - 1, 0), np.inf)
-        q_share = switch_share(ben_lead, sens)            # unwilling share: withholds its hours now
-        # Work is priced like any good: supply is the machines' work plus the hours the roster is
-        # willing to offer at this wage; every idle willing hour pushes the wage down.
-        sw = lab["H"] * (1 - q_share) + lab["M"]
-        # demand is the planned work, so a shortage that cut output still raises wages (planned labor demand)
-        exw = np.clip((lab_plan["D"] - sw) / np.maximum(sw, 1e-9), -wp["clip"], wp["clip"])
+        net_full = pay * c.prod_w * (1 - t_w)
+        self.ben_scale = scale.copy()
         cpi_next = self._cpi(self._buyer_prices())
-        pl = wp.get("price_link", 0.0) if not frozen else 0.0
         dcpi = cpi_next / np.maximum(cpi_now, 1e-12) - 1.0
-        self.preg[:, c.WG] = np.maximum(wage * (1 + wp["eta"] * exw + pl * dcpi[:, None]), pr_["min_price"])
-        if hasattr(self, "avg_wage0"):   # minimum wage follows prices (not during the settle-in before 2026)
-            floor = pol["minimum_wage"] * self.avg_wage0 * (cpi_next / self.cpi0)
-            self.preg[:, c.WG] = np.maximum(self.preg[:, c.WG], floor[:, None] / c.prod_w)
+        if frozen:      # settle-in: wages move with planned work against the work on offer
+            sw = lab["H"] + lab["M"]
+            exw = np.clip((lab_plan["D"] - sw) / np.maximum(sw, 1e-9), -wp["clip"], wp["clip"])
+            self.preg[:, c.WG] = np.maximum(wage * (1 + wp["eta"] * exw), pr_["min_price"])
+        else:           # this week's wages were negotiated; both sides learn for the next round
+            self._learn(rnd, lab["emp"], dcpi)
+            # the going rate follows agreed wages gradually: once machines do nearly all of a kind of work,
+            # the few human hours still traded would otherwise swing the price of all of it every week
+            self.preg[:, c.WG] = np.maximum(wage + P["negotiation"]["going_rate_speed"] * (pay - wage), pr_["min_price"])
+            self.pay = pay
         # 6 import surcharge
         for gi in np.nonzero(g)[0]:
             Sg = S[:, gi]
@@ -2023,33 +2068,24 @@ class World:
         lp = P["labor"]
         sub = pol["retraining_subsidy"]
         boost = 1 + lp["retrain_subsidy_boost"] * sub
-        # A gig market (feature worker-pops): nobody is fired. The hours there are, after the
-        # machines, are shared over each pop's roster; people leave it only by quitting or retraining.
-        empW, NWp = self.emp[:, WI], self.N[:, WI]
-        H_, done = lab["H"], lab["emp"]
-        worked = np.where(H_ > 0, done / np.maximum(H_, 1e-300), np.where(lab["D"] > lab["M"], 1.0, 0.0))
-        off = np.maximum(NWp - empW, 0)
-        idle_p = empW * (1 - worked)                    # idle roster time, in full-time people
-        # frictional unemployment: the people off the rosters at the 2026 start are between jobs; they
-        # neither offer hours nor rejoin or retrain (prevents 2026 wage drift, feature worker-pops)
-        fric = self.fric_share * NWp if self.fric_share is not None else np.zeros_like(NWp)
-        free = np.maximum(off - fric, 0)
-        quits = switch_share(ben_lead, sens, cap) * empW  # the unwilling quit the roster, at most max_share a week
-        rejoins = switch_share(wage_lead, sens, cap) * free   # people off the roster rejoin while the wage beats the benefit
-        # retraining by income gap: what a person on each roster gets, against the people looking for work
-        inc_roster = worked * net_full + (1 - worked) * ben_pw
-        looking = idle_p + free
-        rt = retraining(looking, inc_roster, c.retrain_in, sens, boost, self.premium0, cap)    # (R, s, d) people a week
+        # Work is sold by the hour (feature negotiated-wages): a pop works what it sold, and people
+        # whose hours go unsold look for other work.
+        NWp = self.N[:, WI]
+        on_offer = cap_units * self.offered
+        worked = np.where(cap_units > 0, lab["emp"] / np.maximum(cap_units, 1e-300), 0.0)     # share of all hours
+        self.worked = worked
+        sold_share = np.where(on_offer > 0, np.minimum(lab["emp"] / np.maximum(on_offer, 1e-300), 1.0), 1.0)
+        idle_p = NWp * self.offered * (1 - sold_share)           # unsold hours, in full-time people
+        # retraining by income gap: what a person gets for the hours offered, against the people looking for work
+        inc_offer = sold_share * net_full + (1 - sold_share) * ben_pw
+        rt = retraining(idle_p, inc_offer, c.retrain_in, sens, boost, self.premium0, cap)    # (R, s, d) people a week
         if frozen:
-            # settle-in: rosters hold the people the work the goods allow needs, so 2026 starts without
-            # idle time; everyone else is between jobs
-            pw = c.prod_w * K * part[:, WI]
-            need = np.maximum(lab_plan["D"] - lab_plan["M"], 0) / np.maximum(pw, 1e-300)
-            quits = np.maximum(empW - need, 0)
-            rejoins = np.minimum(np.maximum(need - empW, 0), off)
+            # settle-in: pops offer the work the goods allow, so 2026 starts with nothing unsold; the rest
+            # of their time is between jobs
+            need = np.maximum(lab_plan["D"] - lab_plan["M"], 0)
+            self.offered = np.clip(need / np.maximum(cap_units, 1e-300), 0.0, 1.0)
             rt = np.zeros_like(rt)
         rt_in, rt_out = rt.sum(1), rt.sum(2)
-        from_roster = np.where(looking > 0, idle_p / np.maximum(looking, 1e-300), 0.0)
         # savings and age mix move with the people (feature population)
         mv = np.where(NWp > 0, rt_out / np.maximum(NWp, 1e-12), 0)       # share of each source that leaves
         money = self.M_pop[:, WI]
@@ -2062,8 +2098,6 @@ class World:
             per_h = np.where(NWp > 0, 1 / np.maximum(NWp, 1e-12), 0)[:, :, None] * held
             self.stock_hh[:, WI] = held + np.einsum("rsd,rsg->rdg", rt, per_h) - mv[:, :, None] * held
         self.N[:, WI] += rt_in - rt_out
-        self.emp[:, WI] += rejoins + rt_in - quits - rt_out * from_roster
-        self.emp = np.clip(self.emp, 0, self.N)
         # wellbeing
         wb = c.wb_weights
         Fw = F
@@ -2145,7 +2179,7 @@ class World:
         self._track_demand(Q, D, S, productivity, mrel, mrel_ref)
         # 10 indicators and events -------------------------------------------
         self.last = {k: v for k, v in locals().items() if k in ("lab", "lab_plan", "D", "S", "F", "Fin", "Fin_plan", "Din", "Din_plan", "SR", "Q", "Q0", "mrel", "budget", "invest", "cons", "inv_spent_cp", "inv_spent_rb", "rd_spent_cap", "restock_spent", "operating_scale", "attempt", "fallback_trial", "net_cap", "rd_cap", "cp_val", "rb_val", "q_pub", "q_inv", "q_rd", "q_up", "rd_w", "line_rev", "line_inputs", "line_labor", "agent_rev", "robot_rev", "upkeep", "logistics", "trade_q", "trade_p", "trade_sur", "op",
-                                                                     "qc", "qc_eat", "qprov", "tiers", "stock_flows", "rel", "demo_out", "hh_groups", "hh_without", "hh_severe", "net_hh", "fill_basic", "fill_every", "pb", "net", "gross", "tax_w", "tax_cap", "tax_auto", "ben", "ben_p", "ubi", "gift", "give", "ben_idle_p", "ben_lead", "quits", "rejoins", "rt_in", "rt_out", "idle_p", "worked", "wage_lead", "free")}
+                                                                     "qc", "qc_eat", "qprov", "tiers", "stock_flows", "rel", "demo_out", "hh_groups", "hh_without", "hh_severe", "fill_basic", "fill_every", "pb", "net", "gross", "tax_w", "tax_cap", "tax_auto", "ben", "ben_p", "ubi", "gift", "give", "rt_in", "rt_out", "idle_p", "worked", "sold_share", "claimed", "rnd", "cap_units", "ref_wage", "ben_req")}
         if self.tick >= 0:
             self._record(locals())
         elif self.tick == -1:
@@ -2209,25 +2243,25 @@ class World:
                 min(done.sum() / max(want.sum(), 1e-12), 1.0))
         auto = self.agents + self.robots
         put("automated_share", auto / humans_w, auto.sum() / humans_w.sum())
-        # unemployment (feature worker-pops): idle roster time in full-time people plus everyone off a roster
+        # unemployment (feature negotiated-wages): every hour not worked, in full-time people
         lf = self.N[:, WI].sum(1)
-        unemp = lf - self.emp[:, WI].sum(1) + v["idle_p"].sum(1)
+        unemp = (self.N[:, WI] * (1 - v["worked"])).sum(1)
         put("unemployment_rate", unemp / lf, unemp.sum() / lf.sum())
         put("unemployed", unemp)
+        rnd = v.get("rnd")
         for j, (k, name) in enumerate(zip(WI, c.worker_pops)):
-            put(f"workers.{name}", self.N[:, k])
-            eff_emp = np.maximum(self.emp[:, k] - v["idle_p"][:, j], 0.0)
-            put(f"employment_rate.{name}", eff_emp / np.maximum(self.N[:, k], 1e-12),
-                eff_emp.sum() / max(self.N[:, k].sum(), 1e-12))
-        # idle time of the employed and people quitting (feature worker-pops)
-        Hc, done = v["lab"]["H"], v["lab"]["emp"]
-        for j, name in enumerate(c.worker_pops):
-            idle = np.maximum(Hc[:, j] - done[:, j], 0)
-            put(f"underemployment.{name}", np.where(Hc[:, j] > 0, idle / np.maximum(Hc[:, j], 1e-300), 0.0),
-                idle.sum() / max(Hc[:, j].sum(), 1e-300))
-            put(f"quits.{name}", v["quits"][:, j])
-            put(f"rejoins.{name}", v["rejoins"][:, j])
+            n = self.N[:, k]
+            mean = lambda x: (x * n).sum() / max(n.sum(), 1e-300)
+            put(f"workers.{name}", n)
+            put(f"employment_rate.{name}", v["worked"][:, j], mean(v["worked"][:, j]))
+            put(f"hours_offered.{name}", self.offered[:, j], mean(self.offered[:, j]))
+            unsold = 1 - v["sold_share"][:, j]
+            put(f"underemployment.{name}", unsold, mean(unsold))
             put(f"retrains.{name}", v["rt_in"][:, j])
+            work = c.works[j]
+            for key, x in (("expected_wage", self.ask_exp[:, j] / self.wage0[:, j]), ("wage_concession", self.ask_con[:, j]),
+                           ("wage_floor", (rnd["floor"][:, j] / self.pay[:, j]) if rnd else np.zeros(R))):
+                put(f"{key}.{work}", x, mean(x))
         cons, pub_spent = v["cons"], v["pub_spent"]
         gdp = cons.sum(1) + pub_spent + v["inv_spent_cp"] + v["inv_spent_rb"] + v["rd_spent"]
         put("gdp", gdp)
@@ -2242,8 +2276,8 @@ class World:
         real_other = ((v["q_pub"] + v["q_inv"] + v["q_rd"]) * F)[:, nonlab].sum(1) + (v["rd_w"] * v["lab"]["f"]).sum(1)
         put("real_gdp", real_hh_bought + real_other)
         put("real_consumption", real_cons)
-        wage = self.preg[:, c.WG]            # this week's wages after the update (next week's prices)
-        W = self.workers()
+        wage = self.pay                      # this week's agreed wages
+        W = self.N[:, WI] * self.part[:, WI]
         for j, work in enumerate(c.works):
             wj, Wj = wage[:, j] * c.prod_w[:, j], W[:, j]
             put(f"wage.{work}", wj, (wj * Wj).sum() / max(Wj.sum(), 1e-12))
@@ -2308,18 +2342,12 @@ class World:
         le = do["life_expectancy"] if do else self.cfg.life_expectancy
         put("life_expectancy", le, (le * pop).sum() / pop.sum())
         # who goes short (feature going-without): people going without their basic needs
-        ppl = v["hh_groups"]["people"]
         for name, sh in (("going_without", v["hh_without"]), ("going_without_severe", v["hh_severe"])):
-            x = (ppl * sh).sum((1, 2))
-            put(name, x / np.maximum(ppl.sum((1, 2)), 1e-300), x.sum() / max(ppl.sum(), 1e-300))
-        for g, gname in enumerate(("employed", "jobless")):
-            pw = ppl[:, WI, g]
-            x = (pw * v["hh_without"][:, WI, g]).sum(1)
-            put(f"going_without.{gname}", np.where(pw.sum(1) > 0, x / np.maximum(pw.sum(1), 1e-300), 0.0),
-                x.sum() / max(pw.sum(), 1e-300))
-            inc = v["net_hh"][:, WI, g].sum(1)
-            put(f"income_per_person.{gname}", np.where(pw.sum(1) > 0, inc / np.maximum(pw.sum(1), 1e-300) / K, 0.0),
-                inc.sum() / max(pw.sum(), 1e-300) / K)
+            x = (self.N * sh).sum(1)
+            put(name, x / np.maximum(pop, 1e-300), x.sum() / max(pop.sum(), 1e-300))
+            if name == "going_without":
+                for k, pn in zip(WI, c.worker_pops):
+                    put(f"going_without.{pn}", sh[:, k], (self.N[:, k] * sh[:, k]).sum() / max(self.N[:, k].sum(), 1e-300))
         wb_avg = (self.wellbeing * self.N).sum(1) / pop
         put("wellbeing", wb_avg, (self.wellbeing * self.N).sum() / pop.sum())
         self.wb_slow += 0.01 * (wb_avg - self.wb_slow)
@@ -2390,7 +2418,7 @@ class World:
         for j, k in enumerate(("mental", "physical", "inputs")):
             put(f"research_bill.{k}", self.bill_s[:, j] / np.maximum(b0[:, j], 1e-12),
                 self.bill_s[:, j].sum() / max(b0[:, j].sum(), 1e-12))
-        aout = self.qa * (c.prod_w * wage)[:, c.mental].max(1)
+        aout = self.qa * (c.prod_w * self.preg[:, c.WG])[:, c.mental].max(1)
         dep_w = lab["agents_dep"]                   # world: averaged over agents working in each region
         put("agent_output_per_week", aout, (aout * dep_w).sum() / dep_w.sum() if dep_w.sum() > 0 else aout.mean())
         be = self._building_efficiency(frozen=False)

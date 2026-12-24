@@ -13,7 +13,7 @@ Feature: Production, funding and their indicators
     Then it plans less output than if everything had sold
 
   Scenario: Machines' share is measured against completed work
-    Given a world with many agents and no human researchers
+    Given a world with many agents and few human researchers
     When a week passes
     Then machines' share of each kind of work is their part of the work done
 
@@ -47,3 +47,13 @@ Feature: Production, funding and their indicators
     Given idle agents, and new work in a region that pays more than another
     When agents are placed for the week
     Then the lower-paying region keeps all the agents its work needs
+
+  Scenario: Stock put on sale stays on sale while lines cut back
+    Given a world short of chips where Africa's stock is empty and the others hold less than they aim for
+    When lines cut back by the share of chips they miss, round after round
+    Then supply meets the chips lines still want within ten rounds
+
+  Scenario: Machines go back to work after a week of shortage
+    Given a world with many agents and a normal week behind it
+    When a power failure stops most lines for one week and then ends
+    Then agents do about as much work as before the failure

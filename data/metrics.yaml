@@ -82,47 +82,42 @@ metrics:
   # --- people and jobs
   workers.*:
     group: People and jobs
-    description: People in the worker pop, with or without a job (including dependents).
+    description: People in the worker pop, working or not (including dependents).
     unit: millions of people
     world: sum
   human_workforce:
     group: People and jobs
-    description: Working-age people in the worker pops (people × participation), employed or not.
+    description: Working-age people in the worker pops (people × participation), working or not.
     unit: millions of workers
     world: sum
   unemployed:
     group: People and jobs
-    description: People in worker pops without work (including dependents) — everyone off a roster plus the idle roster time counted in full-time people (feature worker-pops).
+    description: Hours the worker pops did not work, counted in full-time people (including dependents; feature negotiated-wages).
     unit: millions of people
     world: sum
   unemployment_rate:
     group: People and jobs
-    description: Share of worker-pop people without work — off a roster, or idle roster time counted in full-time people (feature worker-pops).
+    description: Share of the worker pops' hours not worked this week — hours they failed to sell plus time between jobs (feature negotiated-wages).
     unit: share
-    world: total without work / total
+    world: hours not worked / all hours, people-weighted
   employment_rate.*:
     group: People and jobs
-    description: Full-time-equivalent share of the pop's people actually working this week (on-roster share minus idle roster time; complements unemployment_rate; feature worker-pops).
+    description: Share of all the pop's hours that were worked this week (feature negotiated-wages).
     unit: share
-    world: total full-time-equivalent employed / total
+    world: people-weighted average
   underemployment.*:
     group: People and jobs
-    description: Share of the roster's working time that was idle this week. The unemployment benefit pays for it (feature worker-pops).
+    description: Share of the hours the pop offered that found no buyer this week. The unemployment benefit pays for them (feature negotiated-wages).
     unit: share
-    world: total idle time / total working time on the rosters
-  quits.*:
+    world: people-weighted average
+  hours_offered.*:
     group: People and jobs
-    description: People whose household quit its roster this week (including dependents), because the unemployment benefit pays more than a full week's wage after tax (feature worker-pops).
-    unit: millions of people / week
-    world: sum
-  rejoins.*:
-    group: People and jobs
-    description: People whose household rejoined the pop's roster this week (including dependents), because a full week's wage after tax beats the benefit (feature worker-pops).
-    unit: millions of people / week
-    world: sum
+    description: Share of all the pop's hours it offered for sale. The rest is time between jobs, as in 2026 (feature negotiated-wages).
+    unit: share
+    world: people-weighted average
   retrains.*:
     group: People and jobs
-    description: People who retrained into the pop this week (including dependents), from pops where they earned less (feature worker-pops).
+    description: People who retrained into the pop this week (including dependents), from pops that earned less (feature worker-pops).
     unit: millions of people / week
     world: sum
 
@@ -149,7 +144,7 @@ metrics:
     world: sum
   wage.*:
     group: Output and income
-    description: Weekly wage of one employed worker doing this kind of work.
+    description: Weekly wage agreed this week for full-time work of this kind.
     unit: credits / worker / week
     world: worker-weighted average
   wage_index.*:
@@ -157,6 +152,21 @@ metrics:
     description: The wage for this kind of work against the region's 2026 wage.
     unit: 2026 = 1
     world: worker-weighted average
+  expected_wage.*:
+    group: Output and income
+    description: The wage the pop selling this work expects to get, against the region's 2026 wage. It learns from its own sales (feature negotiated-wages).
+    unit: 2026 = 1
+    world: people-weighted average
+  wage_concession.*:
+    group: Output and income
+    description: How far the pop has moved its asks from the wage it expects (0) towards the least it accepts (1), after weeks with unsold hours (feature negotiated-wages).
+    unit: share
+    world: people-weighted average
+  wage_floor.*:
+    group: Output and income
+    description: The least the pop accepts (what the benefit pays for the same time, or the minimum wage), as a share of this week's agreed wage (feature negotiated-wages).
+    unit: share of the wage
+    world: people-weighted average
   labor_income:
     group: Output and income
     description: Wages paid to human workers, before tax.
@@ -301,16 +311,6 @@ metrics:
     description: Net income per person in the pop, after tax and including benefits and basic income.
     unit: credits / person / week
     world: total / people
-  income_per_person.employed:
-    group: Living standards
-    description: Net income per person in worker households with a job (wages after tax, plus any basic income; dependents included).
-    unit: credits / person / week
-    world: total / people
-  income_per_person.jobless:
-    group: Living standards
-    description: Net income per person in worker households without a job (unemployment benefit, plus any basic income; dependents included).
-    unit: credits / person / week
-    world: total / people
   going_without:
     group: Living standards
     description: Share of people who can't afford all their basic needs (food, housing, energy, health care), after what public services provide. Incomes are spread within each group of households, calibrated so 2026 matches today's undernourishment.
@@ -323,7 +323,7 @@ metrics:
     world: people-weighted average
   going_without.*:
     group: Living standards
-    description: Share of people in worker households with a job (employed) or without one (jobless) who can't afford all their basic needs.
+    description: Share of people in the pop who can't afford all their basic needs.
     unit: share
     world: people-weighted average
   wellbeing.*:

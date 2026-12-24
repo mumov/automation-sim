@@ -3,10 +3,9 @@
 Can a specialist lose bargaining leverage before losing their job? Can
 savings or a stocked pantry change how much of a pay cut they accept?
 
-Today the [labour market](../features/worker-pops.md) adjusts a regional wage
-for each kind of work from planned demand and willing supply. Machines take
-work first. A roster shares remaining hours equally. These are the starting
-conditions for exploring an alternative. No pricing rule has changed.
+The [labour market](../features/negotiated-wages.md) now works this way, in a
+first simple form. Before, a formula moved each regional wage from planned
+demand and willing supply. This page keeps the reasoning and what comes next.
 
 ## Two prices on each side
 
@@ -52,12 +51,12 @@ replacement cost from a rejection.
 
 ## First experiment
 
-The [negotiated wages draft](../features/negotiated-wages.md) describes the
-proposed replacement for rosters. A pop can open at the wage it believes
+The [negotiated wages feature](../features/negotiated-wages.md) is live. It
+replaced rosters. A pop can open at the wage it believes
 attainable even with an empty pantry. After rejection the cost of waiting
 can change the speed of concessions. A pop can concede faster than
 it revises its view of attainable pay. When bids and asks overlap,
-even a few successful trades can reveal useful prices. The proposed first round
+even a few successful trades can reveal useful prices. It
 settles compatible offers at their midpoint. Incompatible offers can fail
 even when both sides could afford to compromise. A small share of hours
 continues to test higher wages after success.
@@ -80,8 +79,8 @@ break-even are open. Subsistence production is a separate future topic.
 
 ## Where to resume
 
-Take the number of hours offered as given. Work through one market with
-several buyers and sellers. Decide which offers meet and what each side
-learns when none match. The draft examples in `tests/features/negotiated_wages.feature`
-(also published under [Test scenarios](../reference/scenarios.md))
-are starting points for review. The live wage calculation remains in place.
+The number of hours offered is still a given. An employer's patience comes from
+its stock; its cash plays no part yet. The [open questions](../features/negotiated-wages.md#open-questions) of the
+feature list what to decide next. Its examples are in
+`tests/features/negotiated_wages.feature`, also published under
+[Test scenarios](../reference/scenarios.md).

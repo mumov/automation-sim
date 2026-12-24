@@ -45,6 +45,7 @@ Per-region commercial and household stockpiles—backed by built-in storage on e
      - *Local first:* stock above target covers the region's own imports (its demand beyond its own output, excluding restocking), with no import surcharge.
      - *Buffers in a shortage:* while the world market is short, each region draws its stock, below target too, to cover its own buyers' share of the shortage.
      - *Exports:* while the world is still short, stock above target is offered to the world, `lambda_release` of it a week. It offers all of it when even producers' input demand exceeds supply. Offers are capped at the remaining shortage.
+     - *Stays on sale:* stock offered against the week's plans stays on sale while production lines cut back, until the shortage is covered.
      - Released stock is added to the region's supply, sold at the clearing price and credited to its owners, so it shows in `net_exports.<good>`.
    - **Unsold output:** after the markets clear, unsold output of a storable good (other than released stock) is stored.
      - Storage is capped at free commercial storage (shared proportionally between goods) and at `max_stock_multiple` × the good's target.

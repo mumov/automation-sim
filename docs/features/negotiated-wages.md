@@ -1,123 +1,141 @@
 # Negotiated wages and underemployment
 
-**Status:** draft
+**Status:** live
 
-**Date:** 2026-12-15
+**Date:** 2026-12-24
 
 ## Why
 
 Workers sell hours. A failed negotiation leaves hours unworked and gives
-participants evidence for the next round. This draft would replace the
-roster and automatic wage adjustment in [Labor and worker pops](worker-pops.md).
-The live simulation still uses those rules.
+both sides evidence for the next round. Wages come out of weekly offers
+rather than a formula, so a pop's savings, its benefit and what an hour
+is worth to an employer all shape its pay. The reasoning is in the
+[wage negotiation vision](../vision/wage-negotiation.md).
 
 ## How it works
 
 ### Hours and benefits
 
-Each occupation in each region has a weekly capacity based on participating
-workers. There is no separate membership decision to join or quit a roster.
-A pop can work any fraction of its available hours. Losing work alone
-does not change occupation.
+A pop acts as one. It sells the hours of its participating workers, whatever
+amount the market takes, and earns and spends together. Nobody joins, quits
+or is laid off. Losing work does not change occupation; people with unsold
+hours can [retrain](worker-pops.md).
 
-Use the existing [needs baskets](consumer-goods.md) and measure wellbeing
-through fulfilment. Keep the same needs for all worker occupations within
-a region. Savings provide security during negotiation. This experiment
-leaves changing aspirations, retirement funded from savings and worker
-investment income for later.
-
-Each worked hour earns the agreed wage. Each unworked hour, including
-an unsuccessful offer, is eligible for underemployment benefit. A pop
-can leave some or all eligible hours unclaimed. The maximum entitlement
-is the benefit rate times unworked hours. Only claimed hours enter the
-[government](government.md) payment request. Basic income requires no
-claim against time.
+- **Offered.** A pop offers all its hours except the share that is between
+  jobs. That share is set by 2026 unemployment and stays fixed.
+- **Worked.** Hours an employer bought and used. Each earns the agreed wage.
+- **Unworked.** Everything else, sold or not. Every unworked hour gets the
+  [unemployment benefit](government.md), and pops claim all of it. Basic
+  income requires no claim against time.
 
 For example, 30 hours worked out of 100 at $4 benefit per unworked hour
-gives a maximum entitlement of $280. Claiming 20 hours requests $80 and
-leaves 50 hours unclaimed. Unclaimed hours can include work the pop
-wanted but could not sell. Keep hours offered and hours sold observable
-so voluntary reductions in work can be distinguished from failed offers.
+gives $280 in benefits.
 
-### One distribution of offers per side
+Hardship within a pop comes from the income spread in
+[population](population.md), not from who lost their hours.
 
-For the same unit of work, sellers have a minimum acceptable wage and buyers
-a maximum acceptable cost. Each side submits hours at a distribution of
-prices once per week. The distribution is the offer. Its entries represent
-shares of hours, so a few price points can represent a large population.
-Individual variation is represented by the distribution. A mistaken
-shared belief can move the whole distribution. Even after successful
-sales a small share of hours tests higher asks, so a pop can discover
-better terms without risking all its income.
+### Who negotiates
 
-For a matched pair, a bid at or above the ask pays their midpoint. A lower
-bid buys no hours from that ask this round. Other asks can still trade.
-There are no counteroffers within the round.
+Each kind of work in each region is one market, held once a week.
 
-### Feedback from the market
+1. [Machines](worker-pops.md) are placed first and take the work they can do.
+2. Every production line, and research, bids for the human hours that leaves
+   at its planned output.
+3. The pop that sells this work asks for its offered hours.
+4. Owners use the hours they bought on whichever of their lines need them. If
+   hours are short, all lines that need that work slow down together.
 
-Each side knows how many of its hours traded at each of its own price
-points and the proceeds or costs of those trades. No additional interval
-estimating the other side's price is required. Private limits stay private.
+**The least a pop accepts** is what the benefit pays for the same time after
+tax, or the minimum wage if that is higher. Both follow consumer prices.
 
-For example, of 100 hours offered, 20 at $130 sell for $135 each and
-80 at $150 remain unsold. The seller observes a 20% fill and $2,700
-in wages. A $135 average applies only to hours sold.
+**The most a line pays** is the wage at which its owners would stop it, by the
+same rule that sets their output. No bid goes more than `bid_reach` (50%) above
+the wage the employer expects. The benefit and minimum wage are public, so
+employers expect and bid at least the least a pop could accept.
 
-Closer distributions can overlap and produce trades that reveal prices.
-If two distributions miss entirely, there is no settlement price to learn
-from. A near miss and a wide miss can then look identical. An unsuccessful
-participant can adjust next week's distribution without being told which
-price would have succeeded. This is a proposed simplification for review.
+### Offers
 
-### Concessions and learning
+Each side submits hours at a distribution of prices. The average lies some way
+from the wage it expects towards its private limit; how far is its **concession**.
+Offers are spread around that average, and a tenth of hours tests better terms.
+The spread is smooth, so a small gap between two sides' expectations loses
+a few trades instead of a whole block of hours.
 
-Participants remember what they believe they can obtain across weeks.
-They can open at that price even with empty reserves. After rejection,
-distinguish the change in the next offer from the revision to that belief.
+A bid at or above the ask trades at their midpoint. As many compatible hours
+trade as can. The cheapest asks and highest bids win a place. Among the winners,
+dearer asks go to higher bids. Equal prices share the available hours in
+proportion. There are no counteroffers within the week.
 
-With enough savings and essentials to wait, a worker can adjust the ask
-at the pace of learning. As reserves run down, the worker can concede
-faster and become quicker to revise the belief itself. An urgent concession
-can still outpace learning. Taking one low wage need not reset next week's
-belief to that wage. Repeated evidence can change the belief over time.
+### Learning
 
-For example, three pops can start with the same distribution around $150.
-After identical disappointing sales, a pop with little food or savings
-can shift more hours toward lower asks than a secure one. A buyer facing
-costly delays can similarly shift demand toward higher bids. Moving the
-weight of offers changes behaviour without a separate tactical price.
-The shape and size of these shifts remain open.
+Each side sees only its own sales: how many hours traded at each of its prices,
+and for how much. Private limits stay private. Both follow mirrored rules.
+
+- **Concession.** Unsold hours deepen it and sold hours withdraw it. If nothing
+  sells, it deepens by 3% of the remaining way a week with ample reserves and
+  35% with none.
+- **Expected wage.** It moves 5 to 15% of the way towards the price obtained,
+  weighted by the share traded. The share that failed moves it slightly towards
+  the other side. It also follows `wages.price_link` of consumer price changes.
+- **Reserves.** A pop's reserves are its savings and pantry, in weeks of basic
+  needs. An employer's reserve is its region's stock of the good, in weeks of the
+  line's planned output: how long customers can be served while the line stands
+  still. Goods that can't be stored, such as services and energy, give none, so
+  those employers concede fastest. Research sells nothing and can wait.
+
+A pop with an empty pantry can still open at the wage it believes in. After
+rejection it concedes faster than a secure one, and faster than it revises what
+it believes it is worth. Hours that were agreed but not needed, because goods
+ran short, count as unsold.
+
+### The going rate
+
+Machines earn a **going rate** for the work they do, and owners plan with it.
+It follows agreed wages by `going_rate_speed` (10%) a week. Once machines do
+nearly all of a kind of work, a handful of human hours would otherwise swing
+the price of all of it from week to week.
+
+### Before 2026
+
+The settle-in before 2026 keeps an automatic wage rule (`wages` in
+`data/params.yaml`) and fits the hours offered to the work there is. Both sides
+start 2026 expecting the wages it ends with, without concessions.
+
+### Data / parameters
+
+`negotiation` in `data/params.yaml`. The market itself is `sim/negotiation.py`,
+which knows nothing about the rest of the world.
+
+### Indicators / API / dashboard
+
+- `employment_rate.<pop>` (share of all hours worked), `hours_offered.<pop>`,
+  `underemployment.<pop>` (share of offered hours unsold), `unemployment_rate`
+  (hours not worked, over all pops).
+- `wage.<work>` and `wage_index.<work>` are the wages agreed this week.
+  `expected_wage.<work>`, `wage_concession.<work>` and `wage_floor.<work>` show
+  why they move.
+- The Pops tab and `/api/state/pops` show each pop's hours offered, worked
+  and unsold, with its agreed and expected wage (`hours`).
 
 ## Invariants
 
-- Worked, claimed and unclaimed hours exhaust capacity without overlap.
-- Unclaimed hours generate no benefit request.
+- Worked and claimed hours exhaust capacity without overlap.
+- Benefit requests equal the rate times unworked hours.
 - Only compatible offers trade. Each matched pair settles at its midpoint.
-- Financial pressure can accelerate concessions without forcing disclosure
-  of private reserves or acceptance below the seller's minimum.
+- No hour sells below the benefit after tax or the minimum wage.
+- Financial pressure speeds up concessions without revealing private reserves
+  or pushing an ask below the pop's minimum.
+- The more reserves either side has, the slower it concedes.
+- Money is conserved.
 
-Draft examples are in `tests/features/negotiated_wages.feature`.
+Tested in `tests/features/negotiated_wages.feature`.
 
 ## Open questions
 
-- Should leisure share the existing luxury budget after comfort, or start
-  competing with comfort once basic and everyday needs are met? How should
-  freely chosen time contribute to wellbeing?
-- What does claiming cost in time or effort? Can workers claim against hours
-  they chose never to offer? How do they trade off earning and claiming?
-- With zero trades, is it enough to know that offers failed, or should
-  the market also distinguish a narrow miss from a wide one? How do we
-  distinguish a rejected offer from the absence of a counterparty?
-- How do reserves change the two adjustment rates? How much weight does
-  each side give an exceptional trade compared with repeated evidence?
-- How are competing bids paired, and how are offers revised after success?
-  What determines the employer's patience and the worker's cost of working?
-- Do we pool pay and use the existing within-pop income spread for hardship?
-  The current [households](population.md) distinguish people on and off the
-  roster. The same number of unsold hours can imply different hardship
-  depending on who lost them.
-- How do unworked hours determine retraining eligibility? How do we initialise
-  offers from 2026 data and replace roster-based employment indicators?
-- How do bids interact with minimum wages, taxes and machine placement?
-  An alternative already operating at capacity cannot replace further hours.
+- Should an owner's cash affect how long it can wait, and in which direction?
+- Should pops choose to offer fewer hours? Leisure could share the luxury budget
+  after comfort, or start competing once everyday needs are met.
+- What does claiming cost in time or effort? The market can already handle
+  unclaimed hours, but pops claim everything.
+- What does working cost, such as extra food? It would raise the least a pop
+  accepts.

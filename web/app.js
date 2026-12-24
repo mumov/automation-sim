@@ -246,7 +246,7 @@ function showTip(id, e) {
     <tr><td>Population</td><td>${people(r.population_m)}${m.population_vs_peak != null && m.population_vs_peak < 0.99 ? ` <span class="muted">(${pct(1 - m.population_vs_peak)} below peak)</span>` : ''}</td></tr>
     ${m.hardship_deaths_total ? `<tr><td>Died from hardship</td><td>${people(m.hardship_deaths_total)} since 2026 (${pct(m.hardship_deaths_share)})</td></tr>` : ''}
     <tr><td>Life expectancy</td><td>${m.life_expectancy != null ? Number(m.life_expectancy).toFixed(1) + ' yrs' : '–'}</td></tr>
-    <tr><td>With / without a job</td><td>${people(r.employed_m)} / ${people(r.unemployed_m)}</td></tr>
+    <tr><td>With / without work (full-time)</td><td>${people(r.employed_m)} / ${people(r.unemployed_m)}</td></tr>
     <tr><td>Agents / robots</td><td>${people(r.agents_m)} / ${people(r.robots_m)}</td></tr>
     <tr><td>Unemployment</td><td>${pct(m.unemployment_rate)}</td></tr>
     <tr><td>GDP per person</td><td>${num(m.gdp_per_capita)} /wk</td></tr>
@@ -368,13 +368,13 @@ const TABS = {
       const bar = ([work, x]) => {
         const mc = x.machines === 'agents' ? 'var(--agent)' : 'var(--robot)';
         return hbar(pretty(work).replace(/^./, ch => ch.toUpperCase()), [{ v: x.machines_jobs_m, c: mc, t: x.machines },
-          { v: x.humans_employed_m, c: 'var(--human)', t: 'humans employed' },
+          { v: x.humans_employed_m, c: 'var(--human)', t: 'humans at work' },
           { v: Math.max(0, x.humans_available_m - x.humans_employed_m), c: 'var(--unemp)', t: 'humans without work' }],
           x.machines_jobs_m + x.humans_available_m, num(x.demand_jobs_m));
       };
       labor = `<h4>Jobs (millions of worker-equivalents)</h4>
         ${works.map(bar).join('')}
-        <div class="keyrow"><span><i style="background:var(--agent)"></i>agents</span><span><i style="background:var(--robot)"></i>robots</span><span><i style="background:var(--human)"></i>humans employed</span><span><i style="background:var(--unemp)"></i>being laid off</span></div>
+        <div class="keyrow"><span><i style="background:var(--agent)"></i>agents</span><span><i style="background:var(--robot)"></i>robots</span><span><i style="background:var(--human)"></i>humans at work</span><span><i style="background:var(--unemp)"></i>humans without work</span></div>
         <div class="tiles" style="margin-top:8px">
           ${works.map(([work, x]) => tile(`${workName(work).replace(/^./, ch => ch.toUpperCase())} wage /wk`, num(x.wage_per_week), x.wage_index - 1, true)).join('')}
           ${tile('Wage index ' + works.map(([work]) => workName(work)[0].toUpperCase()).join(' / '), works.map(([, x]) => f2(x.wage_index)).join(' / '))}
@@ -980,9 +980,10 @@ async function worldIndustry() {
 const chartDefs = () => { const wp = workerPops(); return [
   { title: 'People and machines (log scale)', log: true, fmt: people, series: [
     ...wp.map(w => ({ m: `workers.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })),
-    { m: 'unemployed', n: 'without a job', c: '#ff7a66' }, { m: 'agents', n: 'agents', c: '#b98cff' }, { m: 'robots', n: 'robot bodies', c: '#ffc14d' }, { m: 'robots_deployed', n: 'robots at work', c: '#d99a26' }] },
-  { title: 'Employment rate', fmt: pct, series: [...wp.map(w => ({ m: `employment_rate.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })),
-    { m: 'unemployment_rate', n: 'unemployment (all)', c: '#ff7a66' }] },
+    { m: 'unemployed', n: 'without work (full-time people)', c: '#ff7a66' }, { m: 'agents', n: 'agents', c: '#b98cff' }, { m: 'robots', n: 'robot bodies', c: '#ffc14d' }, { m: 'robots_deployed', n: 'robots at work', c: '#d99a26' }] },
+  { title: 'Hours worked (share of full time)', fmt: pct, series: [...wp.map(w => ({ m: `employment_rate.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })),
+    { m: 'unemployment_rate', n: 'unworked (all)', c: '#ff7a66' }] },
+  { title: 'Hours offered but not sold', fmt: pct, series: wp.map(w => ({ m: `underemployment.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })) },
   { title: 'Wages (2026 = 1)', fmt: f2, series: wp.map(w => ({ m: `wage_index.${w.work}`, n: workName(w.work), c: popColor(w.pop) })) },
   { title: 'GDP and real output (bn credits / week)', fmt: num, series: [{ m: 'gdp', n: 'GDP (current prices)', c: '#5ab0ff' },
     { m: 'real_gdp', n: 'real GDP (2026 prices)', c: '#5fd08a' }, { m: 'real_consumption', n: 'real household consumption', c: '#ffc14d' }] },
@@ -990,10 +991,9 @@ const chartDefs = () => { const wp = workerPops(); return [
   { title: 'Wellbeing by pop', fmt: f2, series: [{ m: 'wellbeing.capitalists', n: 'owners', c: '#5fd08a' },
     ...wp.map(w => ({ m: `wellbeing.${w.pop}`, n: workName(w.work), c: popColor(w.pop) }))] },
   { title: "Can't afford all basic needs", fmt: pct, series: [{ m: 'going_without', n: 'everyone', c: '#ffffff' },
-    { m: 'going_without.employed', n: 'households with a job', c: '#5fd08a' }, { m: 'going_without.jobless', n: 'without a job', c: '#ff7a66' },
+    ...wp.map(w => ({ m: `going_without.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })),
     { m: 'going_without_severe', n: 'less than half of them (everyone)', c: '#ffc14d' }] },
-  { title: 'Income per person: with and without a job (credits / week)', fmt: num, series: [
-    { m: 'income_per_person.employed', n: 'with a job', c: '#5fd08a' }, { m: 'income_per_person.jobless', n: 'without a job', c: '#ff7a66' }] },
+  { title: 'Income per person (credits / week)', fmt: num, series: wp.map(w => ({ m: `income_per_person.${w.pop}`, n: w.label.toLowerCase(), c: popColor(w.pop) })) },
   { title: 'Population by age (log scale)', log: true, fmt: people, series: [{ m: 'population', n: 'everyone', c: '#ffffff' },
     { m: 'children', n: 'children (0–19)', c: '#5fd08a' }, { m: 'working_age', n: 'working age (20–64)', c: '#6fb3ff' }, { m: 'retired', n: 'retired (65+)', c: '#e083c6' }] },
   { title: 'Births and deaths (millions a year)', fmt: people, series: [{ m: 'births', n: 'births', c: '#5fd08a' },
@@ -1423,8 +1423,7 @@ function popDetail(p, d) {
     tile(`Income / ${per} / wk`, num(p.income_per_person_week)), tile(`Spending / ${per} / wk`, num(p.spending_per_person_week)),
     tile('Wellbeing', f2(p.wellbeing)), tile(`Savings / ${per}`, num(p.savings_per_person)),
     p.investment_per_person_week != null ? tile(`Invests / ${per} / wk`, num(p.investment_per_person_week)) : '',
-    p.employment_rate != null ? tile('Have a job', pct(p.employment_rate)) : '',
-    p.with_job_m != null ? tile('Workers with / without job', people(p.with_job_m) + ' / ' + people(p.without_job_m)) : '',
+    p.employment_rate != null ? tile('Hours worked', pct(p.employment_rate) + ' <small>of full time</small>') : '',
     p.age_groups ? tile('Children / working age / retired', [p.age_groups.children_m, p.age_groups.working_age_m, p.age_groups.retired_m].map(people).join(' / ')) : '',
     p.going_without != null ? tile('Going without basics', pct(p.going_without) + ` <small>${pct(p.going_without_severe)} severely</small>`) : '',
   ] : [
@@ -1433,16 +1432,16 @@ function popDetail(p, d) {
     m.working_share != null ? tile('Working / idle (reserve)', pct(m.working_share) + ` <small>${people(m.working_m)} / ${people(p.people_m - m.working_m)}</small>`) : '',
   ];
   h += `<div class="tiles">${tiles.join('')}</div>`;
-  if (p.households) {           // households with and without a job (feature going-without)
-    const e = p.households.employed, j = p.households.jobless;
-    const cell = (x, f) => x != null ? f(x) : '–';
-    h += `<h4>Households with and without a job</h4>
-      <table class="hh"><tr><th></th><th>With a job</th><th>Without a job</th></tr>
-      <tr><td>People (with dependents)</td><td>${people(e.people_m)}</td><td>${people(j.people_m)}</td></tr>
-      <tr><td>Income / person / wk</td><td>${cell(e.income_per_person_week, num)}</td><td>${cell(j.income_per_person_week, num)}</td></tr>
-      <tr><td>Can't afford all basic needs</td><td>${cell(e.going_without, pct)}</td><td>${cell(j.going_without, pct)}</td></tr>
-      <tr><td>Less than half of them</td><td>${cell(e.going_without_severe, pct)}</td><td>${cell(j.going_without_severe, pct)}</td></tr></table>
-      <p class="muted" style="font-size:12px">With a job: wages after tax. Without: unemployment benefit. Both get any basic income, and savings are shared per head. Incomes vary within each group; the shares count the people below what their basic needs cost after public services.</p>`;
+  if (p.hours) {                // the pop sells hours as one (feature negotiated-wages)
+    const t = p.hours;
+    h += `<h4>Working hours this week</h4>
+      <table class="hh"><tr><th></th><th>Share of full time</th></tr>
+      <tr><td>Offered for sale</td><td>${pct(t.offered)}</td></tr>
+      <tr><td>Worked</td><td>${pct(t.worked)}</td></tr>
+      <tr><td>Offered but not sold</td><td>${pct(t.unsold)}</td></tr>
+      <tr><td>Agreed wage (full week)</td><td>${num(t.wage_per_week)}</td></tr>
+      <tr><td>Wage the pop expects next</td><td>${num(t.expected_wage_per_week)}</td></tr></table>
+      <p class="muted" style="font-size:12px">The pop sells its hours together and shares what it earns. Every hour not worked gets the unemployment benefit. Hours not offered are time between jobs, as in 2026.</p>`;
   }
   if (p.income) {
     const mx = Math.max(...p.income.map(i => Math.abs(i.per_person_week || 0)), 1e-9);
@@ -1469,7 +1468,7 @@ function popDetail(p, d) {
     : p.role ? `The robots doing ${workName(p.role)} work this week; they switch to other work they can do whenever it pays more. Idle robot bodies are switched off and shown as capital in the Industry tab.` : ''}
     ${esc(m.note || '')}</p>`;
   const series = human ? [[`income_per_person.${p.pop}`, 'Income per person / week', num], [`wellbeing.${p.pop}`, 'Wellbeing', f2]] : [];
-  if (p.employment_rate != null) series.unshift([`employment_rate.${p.pop}`, 'Share with a job', pct]);
+  if (p.employment_rate != null) series.unshift([`employment_rate.${p.pop}`, 'Hours worked (share of full time)', pct]);
   if (p.pop !== 'capitalists') series.unshift([p.headcount_metric || p.pop, 'Headcount', people]);
   S.popCharts = series;
   h += series.map(([mtr, title], i) => `<div class="chartBox"><div class="ct">${title}</div><svg class="chart" data-popchart="${i}" viewBox="0 0 440 150" preserveAspectRatio="none"></svg></div>`).join('');

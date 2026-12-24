@@ -50,8 +50,7 @@ def starve_manual_and_robots(cfg, ctx):
     w = ctx["world"]
     w.auto_share_prev[:] = 1.0
     w.robots[:] = 0.0
-    manual_pop = cfg.WI[cfg.worker_pops.index("manual_workers")]
-    w.emp[:, manual_pop] = 0.0
+    w.offered[:, cfg.worker_pops.index("manual_workers")] = 0.0
 
 
 @when(parsers.re(r"the simulation runs for (?P<weeks>\d+) weeks?"))

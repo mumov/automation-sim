@@ -83,7 +83,7 @@ def rd_buys_research_and_support(cfg, ctx):
 ))
 def researcher_employment_and_fill(cfg, ctx, tol_pp, fill_pct):
     w = ctx["world"]
-    emp = w.emp[:, cfg.WI[cfg.rd_work]] / w.N[:, cfg.WI[cfg.rd_work]]
+    emp = w.worked[:, cfg.rd_work]
     expected = 1.0 - cfg.unemployed_share
     assert np.allclose(emp, expected, atol=tol_pp / 100.0), (emp, expected)
     assert (w.last["lab"]["f"][:, cfg.rd_work] > fill_pct / 100.0).all()

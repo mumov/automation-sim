@@ -151,8 +151,8 @@ def region_detail(w: World, region: str) -> dict:
     for k, name in enumerate(c.pop_types):
         row = {"pop": name, "people_m": r(w.N[i, k]), "share": r(w.N[i, k] / pop_total),
                "workers_m": r(w.N[i, k] * part[k]) if k != CAP else None,
-               "employment_rate": r(w.emp[i, k] / max(w.N[i, k], 1e-12)) if k != CAP else None,
-               "unemployed_workers_m": r((w.N[i, k] - w.emp[i, k]) * part[k]) if k != CAP else None,
+               "employment_rate": r(w.worked[i, k - 1]) if k != CAP else None,
+               "unemployed_workers_m": r(w.N[i, k] * part[k] * (1 - w.worked[i, k - 1])) if k != CAP else None,
                "wellbeing": r(w.wellbeing[i, k]),
                "savings_per_person": r(w.M_cap[i] / w.N[i, k] * 1e3 if k == CAP else w.M_pop[i, k] / max(w.N[i, k], 1e-9) * 1e3)}
         if w.history["gdp"]:
@@ -175,8 +175,8 @@ def region_detail(w: World, region: str) -> dict:
                            "demand_jobs_m": r(lab["D"][i, j] / q), "machines_jobs_m": r(lab["M"][i, j] / q),
                            "humans_employed_m": r(lab["emp"][i, j] / q), "humans_available_m": r(w.N[i, k] * part[k]),
                            "capability": r(w.phi_w[i, j]),
-                           "wage_per_week": r(w.preg[i, c.WG[j]] * c.prod_w[i, j]),
-                           "wage_index": r(w.preg[i, c.WG[j]] / w.wage0[i, j])}
+                           "wage_per_week": r(w.pay[i, j] * c.prod_w[i, j]),
+                           "wage_index": r(w.pay[i, j] / w.wage0[i, j])}
 
     A = w._coefs()[i]
     prod = getattr(w, "prod_last", np.ones((c.R, c.L)))[i]
@@ -254,7 +254,7 @@ def region_detail(w: World, region: str) -> dict:
                              "research": ov["research"]}
     hh = lambda name: pop_label(name).lower().removesuffix("s").replace(" ", "-")     # knowledge-worker
     groups = [f"{w.N[i, k]:.0f}M in {hh(name)} households "
-              f"({w.emp[i, k] / max(w.N[i, k], 1e-12):.0%} with a job)" for k, name in zip(c.WI, c.worker_pops)]
+              f"({w.worked[i, k - 1]:.0%} of their hours worked)" for k, name in zip(c.WI, c.worker_pops)]
     out["summary"] = (f"{c.region_names[i]}: " + ", ".join(groups) +
                       f"; owners hold {w.agents[i]:.4g}M agents and {w.robots[i]:.4g}M robots.")
     return out
@@ -473,8 +473,8 @@ def regions_summary(w: World) -> dict:
     for i, reg in enumerate(c.regions):
         row = {"region": reg, "name": c.region_names[i], "population_m": r(w.N[i].sum()),
                "people": {name: r(w.N[i, k]) for k, name in enumerate(c.pop_types)},
-               "employed_m": r(float(w.emp[i, c.WI].sum())),
-               "unemployed_m": r(float((w.N[i, c.WI] - w.emp[i, c.WI]).sum())),
+               "employed_m": r(float((w.N[i, c.WI] * w.worked[i]).sum())),       # full-time people
+               "unemployed_m": r(float((w.N[i, c.WI] * (1 - w.worked[i])).sum())),
                "agents_m": r(w.agents[i]), "robots_m": r(w.robots[i]),
                "capacity": {b: r(w.cap[i, j] * be[i]) for j, b in enumerate(c.buildings) if c.has_lines[j]},
                "buildings": {b: int(w.buildings[i, j]) for j, b in enumerate(c.buildings)},
@@ -633,9 +633,14 @@ def pops(w: World, region: str | None = None) -> dict:
         if k != CAP:
             rec["headcount_metric"] = f"workers.{name}"
             rec["of_working_age_m"] = r(float((w.N[ix, k] * w.part[ix, k]).sum()))
-            rec["employment_rate"] = r(S(w.emp[:, k]) / max(n, 1e-12))
-            rec["with_job_m"] = r(S(w.emp[:, k] * w.part[:, k]))
-            rec["without_job_m"] = r(S((w.N[:, k] - w.emp[:, k]) * w.part[:, k]))
+            # the pop sells hours as one (feature negotiated-wages): shares of all the hours its workers have
+            hours = w.N[:, k] * w.part[:, k]
+            share = lambda x: S(hours * x) / max(S(hours), 1e-12)
+            worked, offered = share(w.worked[:, k - 1]), share(w.offered[:, k - 1])
+            rec["employment_rate"] = r(worked)
+            rec["hours"] = {"offered": r(offered), "worked": r(worked), "unsold": r(max(offered - worked, 0.0)),
+                            "wage_per_week": r(S(hours * w.pay[:, k - 1] * c.prod_w[:, k - 1]) / max(S(hours), 1e-12)),
+                            "expected_wage_per_week": r(S(hours * w.ask_exp[:, k - 1] * c.prod_w[:, k - 1]) / max(S(hours), 1e-12))}
         if has:
             L = last
             if k == CAP:
@@ -678,20 +683,9 @@ def pops(w: World, region: str | None = None) -> dict:
             rec["needs"] = {"basic": r(float((t[:, 0] * L["fill_basic"][ix] * wts).sum())),
                             "everyday": r(float((t[:, 1] * L["fill_every"][ix] * wts).sum())),
                             "luxury": r(float((t[:, 2] * wts).sum()))}
-            if "hh_groups" in L:            # households with and without a job (feature going-without)
-                ppl = L["hh_groups"]["people"][ix, k]                 # (r, [employed, jobless])
-                wo, sv = L["hh_without"][ix, k], L["hh_severe"][ix, k]
-                rec["going_without"] = r(float((ppl * wo).sum() / max(ppl.sum(), 1e-12)))
-                rec["going_without_severe"] = r(float((ppl * sv).sum() / max(ppl.sum(), 1e-12)))
-                if k != CAP:
-                    rec["households"] = {}
-                    for gi, gname in enumerate(("employed", "jobless")):
-                        pg = float(ppl[:, gi].sum())
-                        rec["households"][gname] = {
-                            "people_m": r(pg),
-                            "income_per_person_week": _pp(S(L["net_hh"][:, k, gi]), pg),
-                            "going_without": r(float((ppl[:, gi] * wo[:, gi]).sum() / pg)) if pg > 1e-12 else None,
-                            "going_without_severe": r(float((ppl[:, gi] * sv[:, gi]).sum() / pg)) if pg > 1e-12 else None}
+            if "hh_without" in L:
+                rec["going_without"] = r(float((L["hh_without"][ix, k] * wts).sum()))
+                rec["going_without_severe"] = r(float((L["hh_severe"][ix, k] * wts).sum()))
         out.append(rec)
 
     # machines: same record, with running costs in place of needs, one pop per role (counted where

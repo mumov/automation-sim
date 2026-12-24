@@ -2,6 +2,17 @@
 
 Why the model is the way it is. Each entry records a decision made while building, and the problem it solved. New entries are added with the feature or fix that makes them; headings name the feature as it is now called.
 
+## Wages are negotiated (feature [negotiated-wages](../features/negotiated-wages.md), 2026-12-24)
+107. **Weekly offers replace rosters and the automatic wage rule.** Wages moved by a formula with no idea of what an hour was worth to the buyer or how long the seller could hold out. Pops and employers now make offers, trade at the midpoint and learn from their own sales.
+108. **A pop acts as one.** It sells hours, whatever amount the market takes, and shares what it earns. Splitting it into households with and without a job (decision made in feature population) needed a rule for who loses hours, which means nothing when the money is pooled. The income spread within a pop stays.
+109. **As many compatible hours trade as can.** Giving the cheapest ask the highest bid left high asks facing low bids: 7 to 8% of hours stayed unsold every week in a balanced market.
+110. **Offers are spread smoothly over prices.** With more than half of the hours at one price, a 0.1% gap between two sides' expectations lost a third of the trades.
+111. **Employers know the benefit and the minimum wage**, and don't bid below what they imply. Otherwise a few hours only humans could do went unhired for weeks while most of the pop was idle, and whole regions stopped.
+112. **Machines earn a going rate that follows agreed wages by 10% a week.** Priced directly at this week's human wage, a handful of human hours swung the price of all machine work.
+113. **Machines are placed against this week's planned work**, not last week's wanted work. A week of shortage used to send them out of service, which made the next week's shortage worse, and the world never recovered.
+114. **Stock on sale stays on sale while lines cut back** (feature [stockpiling](../features/stockpiling.md)). Each region released stock only for its own share of a shortage. Once one region ran out, a gap of 0.05% stayed open however far lines cut, so every line in the world stopped with chips still in the warehouses.
+115. **An employer's patience comes from its stock** (weeks of the line's output its region holds), as a pop's comes from savings and pantry. It replaces one made-up number for all employers. Lost profit isn't counted again: it already sets the most an employer pays.
+
 ## Idle agents return to work at once (feature [worker-pops](../features/worker-pops.md), 2026-12-24)
 106. **Idle agents entering service are not held to the weekly 25% limit** (an exception to decision 81). With the limit, new work in better-paying regions was filled by agents leaving the lowest-paying one, while idle agents that could have done it waited. Owners add no agents while enough are idle, so the region stayed short until the idle pool ran down and a burst of new agents refilled it. In the late 2040s this swung South Asia's unemployment between about 7% and 55% every few weeks. Scaling an existing deployment back up is fast in reality (decision 55). Agents at work still move at most 25% a week, and idle robots still enter at most 25% a week. Counting idle agents by the work they could do in the fleet-growth rule was also tried: alone it made Africa's swings worse, and together with this change it brought no clear gain.
 

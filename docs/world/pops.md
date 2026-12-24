@@ -18,7 +18,7 @@ A **pop** is a group of similar people, or of similar machines, in one region. S
     <div class="pop-card-body">
       <div class="pop-card-title">Knowledge workers</div>
       <div class="pop-card-meta"><span class="pill"><span class="pill-dot" style="--c:#6fb3ff"></span>human</span><span class="pill">💼 mental</span></div>
-      <p class="pop-card-desc">Sell <code>knowledge_work</code>. Earn wages if employed, unemployment benefit if not, plus basic income.</p>
+      <p class="pop-card-desc">Sell <code>knowledge_work</code>. Earn wages for hours sold and unemployment benefit for the rest, plus basic income.</p>
     </div>
   </div>
   <div class="pop-card" style="--c:#3f7fd0">
@@ -90,7 +90,7 @@ A **pop** is a group of similar people, or of similar machines, in one region. S
 | Pop | Sells | Income | Notes |
 |---|---|---|---|
 | <span class="pop-inline" style="--c:#5fd08a"><img src="../../assets/generated/pops/capitalists.webp" alt="Owners">**capitalists** ("owners")</span> | — | production profits, agents' and robots' earnings, logistics income | about 1% of people; grows with its own births |
-| <span class="pop-inline" style="--c:#6fb3ff"><img src="../../assets/generated/pops/knowledge_workers.webp" alt="Knowledge workers">**knowledge_workers**</span> | 💼 knowledge work (mental) | wages if employed, unemployment benefit if not, basic income | has an **employment rate** |
+| <span class="pop-inline" style="--c:#6fb3ff"><img src="../../assets/generated/pops/knowledge_workers.webp" alt="Knowledge workers">**knowledge_workers**</span> | 💼 knowledge work (mental) | wages for hours sold, unemployment benefit for the rest, basic income | has an **employment rate** |
 | <span class="pop-inline" style="--c:#3f7fd0"><img src="../../assets/generated/pops/manual_workers.webp" alt="Manual workers">**manual_workers**</span> | 🔧 manual work (physical) | same as knowledge workers | has an **employment rate** |
 | <span class="pop-inline" style="--c:#4fd1c5"><img src="../../assets/generated/pops/researchers.webp" alt="Researchers">**researchers**</span> | 🔬 research work (mental) | same as knowledge workers | about 1% of workers in rich regions, far fewer elsewhere ([feature research](../features/research.md)) |
 | <span class="pop-inline" style="--c:#e083c6"><img src="../../assets/generated/pops/service_workers.webp" alt="Service workers">**service_workers**</span> | 🤝 service work (physical) | same as knowledge workers | everyone serving customers in health care and services; robots can do at most 80% of it ([feature human-only-work](../features/human-only-work.md)) |
@@ -104,7 +104,7 @@ The worker pops are listed in `data/pops.yaml` under `workers` ([feature worker-
 - `kind`: **mental** work can be done by local humans or by agents from any region; **physical** work by local humans or by robots in the region. This one attribute decides which machines can do the work.
 - `share` of the non-owner population and `output_per_worker` (the 2026 weekly wage) per region;
 - `difficulty`: how hard the work is for machines (it shifts their capability curve, see [Technology](technology.md#capability)); a ceiling per machine pop, `phi_max_by_pop` in `data/tech.yaml`, caps the share machines can ever do (0 = human-only work);
-- `retrain_in`: how easily people of other pops looking for work can move into it ([Labor](labor.md#rosters-quitting-and-retraining)).
+- `retrain_in`: how easily people of other pops looking for work can move into it ([Labor](labor.md#unsold-hours-and-retraining)).
 
 Owners stay a separate pop in code: they sell no work, aren't hired and don't retrain.
 
@@ -122,10 +122,10 @@ Owners stay a separate pop in code: they sell no work, aren't hired and don't re
 
 ## Human pops
 - Each worker pop has `N` (people) and `emp` (people in households whose worker has a job). **Employment rate = emp / N.**
-- **There is no separate "unemployed" pop.** Jobless people stay in their pop and get benefits instead of wages, so a pop's needs met and wellbeing reflect the mix of both ([decision 8](../design/decisions.md)).
-- **But they are separate households.** A worker pop's budget is split between households with a job (wages after tax) and without (benefit), each tracked with its own smoothed income per person; both get any basic income, and savings are shared per head. Incomes are spread within each group, so the game knows what share of people can't afford their basic needs ([Who goes short](needs.md#who-goes-short), [feature population](../features/population.md)).
-- **Age groups:** each pop has children (0–19), working-age people (20–64) and retired people (65+). The population changes with births and deaths ([People](people.md), [feature population](../features/population.md)); people move between the worker pops by [retraining](labor.md#rosters-quitting-and-retraining). There is no migration yet.
-- **Workers per person** (per pop) = working-age share × the share of working-age people in the labor force (set so 2026's workforce is as today, the old `participation`). The rest are dependents. Benefits go to jobless workers, `(N − emp) × workers per person`, and to the idle time of the employed ([feature worker-pops](../features/worker-pops.md)).
+- **There is no separate "unemployed" pop.** A pop sells its hours as one and shares wages and benefits, so its needs met and wellbeing reflect the mix of both ([decision 8](../design/decisions.md)).
+- **Incomes are spread within a pop**, so the game knows what share of people can't afford their basic needs ([Who goes short](needs.md#who-goes-short), [feature population](../features/population.md)). Savings are shared per head.
+- **Age groups:** each pop has children (0–19), working-age people (20–64) and retired people (65+). The population changes with births and deaths ([People](people.md), [feature population](../features/population.md)); people move between the worker pops by [retraining](labor.md#unsold-hours-and-retraining). There is no migration yet.
+- **Workers per person** (per pop) = working-age share × the share of working-age people in the labor force (set so 2026's workforce is as today, the old `participation`). The rest are dependents. Benefits go to every hour they don't work ([feature negotiated-wages](../features/negotiated-wages.md)).
 - Each pop holds **savings**, which it spends down slowly (see [Owners' decisions](owners.md#budgets)).
 
 ## Agents and robots

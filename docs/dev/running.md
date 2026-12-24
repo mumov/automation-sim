@@ -27,7 +27,7 @@ All active test suites are written in Gherkin (`tests/features/*.feature`, run v
 - `tests/features/money_and_transfers.feature` (`tests/test_money_and_transfers.py`): isolated money conservation and transfer ledger rules.
 - `tests/features/goods_and_transfers.feature` (`tests/test_goods_and_transfers.py`): isolated goods inventory conservation and global net-export rules.
 - `tests/features/population_transitions.feature` (`tests/test_population_transitions.py`): isolated population additions, removals, and cohort/group transitions.
-- `tests/features/negotiated_wages.feature`: draft examples for negotiated wages.
+- `tests/features/negotiated_wages.feature`: (`tests/test_negotiated_wages.py`): the wage market in isolation.
 - `tests/features/docs.feature` (`tests/test_docs.py`): every lever is explained on the [Levers](../playing/levers.md) page, every indicator has a description in `data/metrics.yaml` (and every description still matches an indicator), every API route is on the [API](api.md) page, and the wiki builds with `mkdocs build --strict` (no broken links, no missing pages in the navigation, and no page, such as a new feature, left out of it).
 
 ## Batch runs

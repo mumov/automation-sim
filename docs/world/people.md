@@ -16,10 +16,10 @@ The 2026 shares come from `age_shares` in `data/regions.yaml`: half of Africa's 
 **The workforce follows the age groups.** Workers = working-age people × the share of them in the labor force. That share is set so 2026's workforce is as today. An aging region has fewer workers per person, so its households have more mouths per wage.
 
 ## Each week
-1. **Births:** per working-age person, at a rate set so each region's 2026 births match today's `birth_rate`. Children are born into their parents' pop and household. Birth rates stay at 2026 levels.
+1. **Births:** per working-age person, at a rate set so each region's 2026 births match today's `birth_rate`. Children are born into their parents' pop. Birth rates stay at 2026 levels.
 2. **Aging:** each year a twentieth of the children reach working age and a forty-fifth of working-age people retire.
-    - **New adults look for work.** They join their pop without a job and are hired like other jobless people.
-    - **Retirees leave their job**, which becomes an opening.
+    - **New adults** add their hours to what their pop can offer.
+    - **Retirees** take theirs away.
 3. **Deaths:** each age group has a death rate, set from the region's `life_expectancy` and scaled so 2026's deaths match today's `death_rate`. Today's hunger is already in these rates; only hardship beyond today's adds deaths.
 
 ## What changes death rates
@@ -28,7 +28,7 @@ The 2026 shares come from `age_shares` in `data/regions.yaml`: half of Africa's 
     - people who can't afford all their basic needs: death rates **× 1.5**, about 4–5 years off life expectancy;
     - people who get less than half of them: a **famine**, **8%** of them die a year on top.
 
-    These fall on the households that go without, so jobless households lose more people than employed ones.
+    These fall on the pops that go without.
 - **Births** fall only in a famine: people getting less than half of their basic needs have half as many children. Hardship in general doesn't change births.
 
 The settings are in the `people` section of `data/params.yaml`.

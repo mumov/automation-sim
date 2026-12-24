@@ -12,7 +12,7 @@ Without any policy change, AI agents take over most knowledge work first, and ro
 
 ## Things to try
 
-- Raise `automation_tax` and `unemployment_benefit` together: tax what machines earn and hand it to people without a job.
+- Raise `automation_tax` and `unemployment_benefit` together: tax what machines earn and hand it to people without work.
 - Turn on `basic_income`. It is paid by borrowing, and it raises prices: wages don't follow prices yet ([known issue](../design/known-issues.md)).
 - Remove the `minimum_wage` (set it to 0) and watch automation show up as falling wages instead of unemployment.
 - Set a lever for one region only and compare it with the others.

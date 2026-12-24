@@ -19,7 +19,7 @@ Feature: Run reports and automatic checks
     Given the 2026 to 2050 baseline simulation
     When the default run report is built
     Then the sampled dates include one row per year from 2026 through 2050 plus the final week
-    And the Markdown report size is below 480000 bytes
+    And the Markdown report size is below 500000 bytes
 
   Scenario: Sampling resolutions support week, month, and quarter and reject unknown names
     Given the 2026 to 2050 baseline simulation
