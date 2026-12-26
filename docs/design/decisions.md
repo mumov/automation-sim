@@ -2,6 +2,12 @@
 
 Why the model is the way it is. Each entry records a decision made while building, and the problem it solved. New entries are added with the feature or fix that makes them; headings name the feature as it is now called.
 
+## Geography of goods (feature [industry and trade](../features/industry-and-trade-view.md), 2026-12-25)
+117. **Power is regional and compute travels digitally.** Local electricity prices and shortages affect the data centre producing compute. Customers elsewhere can buy its compute without paying freight. The model has no interregional grid links or separate fuel market.
+
+## International work (feature [worker-pops](../features/worker-pops.md), 2026-12-25)
+116. **Agents face the same friction planned for remote human work.** Otherwise an agent would have an automatic advantage when serving a foreign employer. Use the supplier's region for friction and apply home bias only across regions. These are preferences, so they create no payment or tax.
+
 ## Wages are negotiated (feature [negotiated-wages](../features/negotiated-wages.md), 2026-12-24)
 107. **Weekly offers replace rosters and the automatic wage rule.** Wages moved by a formula with no idea of what an hour was worth to the buyer or how long the seller could hold out. Pops and employers now make offers, trade at the midpoint and learn from their own sales.
 108. **A pop acts as one.** It sells hours, whatever amount the market takes, and shares what it earns. Splitting it into households with and without a job (decision made in feature population) needed a rule for who loses hours, which means nothing when the money is pooled. The income spread within a pop stays.

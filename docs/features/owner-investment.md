@@ -39,7 +39,7 @@ Tick phase: the investment plan in the owners' budget step (`World._invest_plan`
    ```
    The CP bought for a building type repair its derelicts first, as before (feature buildings).
 
-6. **Hurdle.** Wanted spending is scaled by `clip((roi_s − roi0) / hurdle_band + 1, 0, 1)`: full at or above the option's normal return, fading to zero `hurdle_band` below it, so there is no knife-edge. `roi_s` is the smoothed return already computed, and `roi0` the return at calibration (robots: the capital-weighted average building return). Robots' return is what the **next robot bought** earns after the automation tax at the best work that still has room, minus running cost and **rent** for its storage space, per body bought; with no room left the next robot would sit idle and earns nothing (it also pays no running cost). Rent = `storage_per_robot` × warehouse cost per unit of space × (warehouse depreciation + the warehouses' normal return a week), so robots are bought where they pay for their housing too ([feature stockpiling](stockpiling.md)).
+6. **Hurdle.** The default band is 10 percentage points of annual return. Five points below normal, half the planned expansion remains eligible for funding. Ten points below normal, none does. Wanted spending is scaled by `clip((roi_s − roi0) / hurdle_band + 1, 0, 1)`: full at or above the option's normal return, fading to zero `hurdle_band` below it, so there is no knife-edge. `roi_s` is the smoothed return already computed, and `roi0` the return at calibration (robots: the capital-weighted average building return). Robots' return is what the **next robot bought** earns after the automation tax at the best work that still has room, minus running cost and **rent** for its storage space, per body bought; with no room left the next robot would sit idle and earns nothing (it also pays no running cost). Rent = `storage_per_robot` × warehouse cost per unit of space × (warehouse depreciation + the warehouses' normal return a week), so robots are bought where they pay for their housing too ([feature stockpiling](stockpiling.md)).
 
 7. **Funding: best return first.** Options are sorted by smoothed return, highest first. Each is funded up to its wanted spending until `M` runs out; the last one is funded in part. This is the **best-first plan**.
 
@@ -49,7 +49,7 @@ Tick phase: the investment plan in the owners' budget step (`World._invest_plan`
 
 9. **Settle-in.** Before 2026 the old rule runs: investment in proportion to each option's capital, tilted by `exp((roi − roi0) / roi_sigma)` capped at ±`max_tilt`, with robots only replaced. This keeps the calibrated start calm. Demand tracking runs during the settle-in, so 2026 starts with smoothed values.
 
-Investment stays in the owners' own region. Owners investing abroad is still [open question 2](../design/open-questions.md).
+Investment stays in the owners' own region. The [approved international investment specification](international-investment.md) describes the proposed extension.
 
 ### Data / parameters
 `data/params.yaml` under `investment`:
@@ -87,4 +87,4 @@ Investment stays in the owners' own region. Owners investing abroad is still [op
 - **Regional slumps.** In the baseline South Asia's owners make losses for a few months in late 2038 and invest nothing, which breaks the "research stays at its 2026 share" floor. To be checked: whether rich regions' expansion of world-market goods takes South Asia's market faster than prices can adjust.
 - **Order flips.** Without steering, two options with nearly equal returns swapped places week to week and the lower one got nothing (East Asia's robots and factories, 2038, which fed South Asia's slump). Steering (7a) spreads such flips over weeks.
 - **Houses and other low-return types.** Some types' normal return is about zero or negative (houses, ~−0.5%). The hurdle then lets them be built at a small loss, as in 2026.
-- **Owners investing abroad** stays open ([open question 2](../design/open-questions.md)).
+- **Acquisitions.** How should owners buy existing assets abroad? The [approved specification](international-investment.md) covers new investment only.

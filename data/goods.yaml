@@ -1,6 +1,6 @@
 # Goods. All quantities are measured in "units" worth 1 credit at the
 # calibration prices of 2026, so recipe coefficients are cost shares.
-#   scope: global  -> one world market (with a distance surcharge for importers)
+#   scope: global  -> one world market (physical imports pay a distance surcharge)
 #          regional -> one market per region
 #   initial_production_share: where the world's output of a global good
 #     is produced at the start (NA, EU, EA, SA, LA, AF, ME). Rough guesses
@@ -19,8 +19,7 @@ goods:
   - id: energy
     storable: false
     kind: consumer
-    scope: global
-    initial_production_share: [0.18, 0.12, 0.30, 0.10, 0.07, 0.06, 0.17]
+    scope: regional  # electricity supplied by the regional grid
   - id: raw_materials
     storable: true
     spoilage: 0.0
@@ -34,6 +33,7 @@ goods:
     scope: global
     initial_production_share: [0.10, 0.08, 0.75, 0.03, 0.01, 0.00, 0.03]
   - id: compute
+    digital: true  # no physical freight
     storable: false
     kind: input
     scope: global

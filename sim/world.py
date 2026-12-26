@@ -772,6 +772,13 @@ class World:
         rd_w[:, c.rd_support] += credits * (1 - s) / prices[:, c.WG[c.rd_support]]
         return rd_w
 
+    def _employment_discount(self):
+        """Fraction discounted for decisions only, by supplier region × work region."""
+        c = self.cfg
+        rates = c.params["economic_friction"]
+        foreign = ~np.eye(c.R, dtype=bool)
+        return np.asarray(rates["regional"])[:, None] + foreign * rates["home_bias"]
+
     def _place_machines(self, D, pb, pol, active_agents=None, active_robots=None):
         """Where agents and robots are in service this week (feature worker-pops): decided once per
         week against D (R, NW), the work this week's plans need, from last week's placement and the
@@ -784,13 +791,15 @@ class World:
         Pi = np.where(~c.mental)[0]
         nm = len(Mi)
         # agents: owned by a region and carrying its agent technology; each owner's agents
-        # work wherever in the world, and on whichever mental work, they earn most after the
+        # work wherever in the world, and on whichever mental work, they value most after friction and the
         # work region's tax (features research, government, worker-pops). Arrays: owner x work region x mental work.
         avail = (self.agents if active_agents is None else active_agents) * self.compute_fill
-        cost_a = self.ca * self.pg[c.gi["compute"]] + self.ea * self.pg[c.gi["energy"]]   # per owner
+        cost_a = self.ca * self.pg[c.gi["compute"]] + self.ea * pb[:, c.gi["energy"]]   # per owner
         ta = pol["automation_tax.agents"]                                                 # by work region
         v = self.qa[:, None, None] * (prod[:, Mi] * wage[:, Mi])[None, :, :]   # gross value of one agent
         v_net = v * (1.0 - ta[None, :, None])                     # after work-region tax
+        # Settlement in _labor uses undiscounted work and wages.
+        v_net *= (1.0 - self._employment_discount()[:, :, None])
         per = self.qa[:, None, None] * prod[None, :, Mi] * K      # work units one agent does
         # Machines switch gradually: each week the share that moves is min(s x relative gain, cap).
         # Machines work up to the phi x work limit.
@@ -1534,7 +1543,7 @@ class World:
             # Owners add agents while there is profitable work for them, slowing
             # down as the agent count approaches the work available.
             ga = c.tech["agents"]["growth_max"]
-            cost_a = self.ca * self.pg[c.gi["compute"]] + self.ea * self.pg[c.gi["energy"]]
+            cost_a = self.ca * self.pg[c.gi["compute"]] + self.ea * pb[:, c.gi["energy"]]
             m = np.clip((self.agent_best_v - cost_a) / np.maximum(cost_a, 1e-12), 0.0, 1.0)
             room = float(self.agent_room)       # unfilled profitable work vs work done, minus idle agents
             if room > 0:
@@ -2037,8 +2046,8 @@ class World:
             # the few human hours still traded would otherwise swing the price of all of it every week
             self.preg[:, c.WG] = np.maximum(wage + P["negotiation"]["going_rate_speed"] * (pay - wage), pr_["min_price"])
             self.pay = pay
-        # 6 import surcharge
-        for gi in np.nonzero(g)[0]:
+        # 6 import surcharge on physical goods
+        for gi in np.nonzero(c.freight)[0]:
             Sg = S[:, gi]
             for r in range(R):
                 others = np.arange(R) != r

@@ -3,6 +3,11 @@ start_date: 2026-01-01
 end_date: 2050-12-31
 warmup_weeks: 156          # settle-in period before 2026 (tech and automation frozen)
 
+economic_friction:
+  home_bias: 0.02
+  # Provisional supplier rates in regions.yaml order (NA, EU, EA, SA, LA, AF, MENA).
+  regional: [0.005, 0.005, 0.01, 0.02, 0.02, 0.03, 0.025]
+
 prices:
   eta: 0.04                # goods price adjustment speed per tick
   clip: 0.3                # max relative excess used per tick
@@ -51,7 +56,7 @@ investment:
   demand_ratio_max: 3.0    # demand counts at most 3x what is supplied
   expand_max: 2.0          # high margins ask for at most twice today's capacity (supply curve without its 100% ceiling)
   shift_per_week: 0.2      # owners move their split of new-capital money this share of the way to the best-return-first split a week (inertia)
-  hurdle_band: 0.03        # a gap is funded fully at its normal return, not at all this far below it
+  hurdle_band: 0.10        # a gap is funded fully at its normal return, not at all this far below it
   roi_smoothing: 0.1      # owners react to the average of recent returns
   # Settle-in only (before 2026): investment in proportion to each option's capital,
   # tilted by exp((ROI - average ROI) / roi_sigma), capped at +-max_tilt.

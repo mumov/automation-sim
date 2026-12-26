@@ -82,6 +82,7 @@ nav:
   - Vision:
       - vision/index.md
       - "What could surprise us?": vision/foundations.md
+      - "The regional and international economy": vision/regional-economy.md
       - "Pops, agency and power": vision/pops.md
       - "Wage negotiation": vision/wage-negotiation.md
       - "Needs and leisure": vision/needs.md
@@ -93,6 +94,8 @@ nav:
       - "Government": features/government.md
       - "Human-only work": features/human-only-work.md
       - "Industry and trade view": features/industry-and-trade-view.md
+      - "International investment and ownership": features/international-investment.md
+      - "International remote labor and productivity": features/remote-labor.md
       - "Labor and worker pops": features/worker-pops.md
       - "Negotiated wages and underemployment": features/negotiated-wages.md
       - "Owner investment": features/owner-investment.md

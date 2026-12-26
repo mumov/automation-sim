@@ -37,7 +37,7 @@ Owners add agents (up to 2% more a week) while their agents earn more **after th
     - **Target for robots:** the robots that could be deployed profitably on automatable physical work at planned output. A robot's return counts the rent of its storage space, and owners buy only robots that fit in the free storage ([feature stockpiling](../features/stockpiling.md)).
     - **Target for warehouses:** enough for commercial storage, the robot fleet included, to be 75% full ([Buildings](buildings.md#storage-and-warehouses)). Warehouses are funded first, right after maintenance, outside the ranking.
     - Owners want to close **4% of each gap a week** (and replace retiring robots).
-    - **Best return first:** options are ranked by smoothed return and funded in that order until the money runs out. An option is funded fully at or above its normal (2026) return, and not at all 3 points below it.
+    - **Best return first:** options are ranked by smoothed return and funded in that order until the money runs out. The full expansion plan qualifies at or above its normal (2026) return. The eligible share falls linearly to zero 10 percentage points below normal.
     - **Steering takes weeks:** each option's share of the money moves 20% of the way toward its best-first share each week, so owners need about 10 weeks to turn to a new direction.
     - **Money no gap needs stays as cash**, which owners draw on later (2% a week).
 - Building money buys **construction points**, robot money buys **robot bodies**.

@@ -4,7 +4,9 @@ Goods are defined in `data/goods.yaml`; see the [goods reference](../reference/g
 
 | Goods | Market | Used for |
 |---|---|---|
-| 🍞 food, ⚡ energy, 🪨 raw_materials, 💾 chips, 🖥️ compute, 👕 clothing, 🧺 household_goods, 💎 luxury_goods, ⚙️ machines, 🦾 robot_bodies | **global**: one world price | consumption, production inputs, agent and robot running costs, investment |
+| 🍞 food, 🪨 raw_materials, 💾 chips, 👕 clothing, 🧺 household_goods, 💎 luxury_goods, ⚙️ machines, 🦾 robot_bodies | **global**: one world price | consumption, production inputs, agent and robot running costs, investment |
+| ⚡ energy | **regional grid** | power plants supply local households, production and machine upkeep |
+| 🖥️ compute | **global digital service** | data centres use local power and sell worldwide without freight |
 | 🏬 services, 🏥 health_care, 🏠 housing, 🏗️ construction_points | **regional**: a price per region | consumption, public spending, investment (construction) |
 | 💼 knowledge_work, 🔧 manual_work, 🔬 research_work | a **wage** per region | labor inputs (see [Labor](labor.md)) |
 
@@ -52,7 +54,7 @@ p ← p · (1 + 0.04 · clip((D − S) / S, −0.3, +0.3))
 per world market (global goods) or per region (regional goods). The speed and the clip are in `data/params.yaml` (`prices.eta`, `prices.clip`).
 
 ## Import surcharge
-Buyers of a global good pay
+Buyers of a globally traded physical good pay
 
 ```
 p · (1 + 0.03 · import share · average distance)
@@ -61,9 +63,9 @@ p · (1 + 0.03 · import share · average distance)
 where the import share is how much of the region's demand it doesn't produce itself, and the distance comes from `data/regions.yaml`. The surcharge is income for the importing region's owners (logistics), so no money disappears ([decision 7](../design/decisions.md)).
 
 ## Trade
-Ten goods are traded on one world market (`scope: global` in `data/goods.yaml`): food, energy, raw materials, chips, compute, clothing, household goods, luxury goods, machines and robot bodies. Services, health care, housing and construction stay in their region.
+Nine goods trade globally (`scope: global` in `data/goods.yaml`), including food, raw materials, chips, compute, clothing, household goods, luxury goods, machines and robot bodies. Each region starts with power generation calibrated to its own demand. Electricity, services, health care, housing and construction stay in their region.
 
-A region's **trade** in a good is what it sells to the world market minus what it receives from it ([feature industry-and-trade-view](../features/industry-and-trade-view.md)): more sold, it **exports** the difference; less, it **imports** it. Values are at world prices; imports also pay the surcharge above. The world market is one pool, so only **net** trade is known: a region either exports or imports each good, never both. Indicators: `exports`, `imports`, `trade_balance` and `net_exports.<good>`. In 2026 every region's trade balances within about 6% (owners' stocks are traded too).
+A region's **trade** in a good is what it sells to the world market minus what it receives from it ([feature industry-and-trade-view](../features/industry-and-trade-view.md)): more sold, it **exports** the difference; less, it **imports** it. Values are at world prices; physical imports also pay the surcharge above. The world market is one pool, so only **net** trade is known: a region either exports or imports each good, never both. Indicators: `exports`, `imports`, `trade_balance` and `net_exports.<good>`. In 2026 every region's trade balances within about 6% (owners' stocks are traded too).
 
 ## Consumer prices and inflation
 `cpi` is the price of the basic and everyday basket against 2026 (1.0 = 2026 prices). `inflation` compares it with 52 weeks earlier. Machines make goods cheaper to produce, but prices also depend on demand: in the baseline they fall to about 0.6–0.8 of 2026 in the 2040s and swing from year to year.

@@ -65,6 +65,7 @@ class Config:
         self.G = len(self.goods)
         self.gi = {g: i for i, g in enumerate(self.goods)}
         self.is_global = np.array([g["scope"] == "global" for g in goods])
+        self.freight = self.is_global & ~np.array([g.get("digital", False) for g in goods], dtype=bool)
         self.good_kind = [g["kind"] for g in goods]
         # feature stockpiling: physical goods that can be held in stock, and their weekly spoilage
         self.storable = np.array([bool(g.get("storable", False)) for g in goods])

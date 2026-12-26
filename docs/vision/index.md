@@ -25,8 +25,9 @@ possible future described here never obliges a run to reach it.
 
 Use a vision discussion to settle one question about the world. When a
 topic needs its own rules, record where to resume and give it a separate
-discussion. The three starting points below can be read independently.
+discussion. The starting points below can be read independently.
 
+- [The regional and international economy](regional-economy.md) asks who gains when production, ownership and work span regions.
 - [Pops, agency and power](pops.md) explores whose decisions we need to represent.
 - [Wage negotiation](wage-negotiation.md) explores how an existing worker pop
   could learn about its bargaining position through repeated offers.

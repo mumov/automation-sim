@@ -10,7 +10,7 @@ Regions specialize heavily over a run, and trade flows show where production shi
 
 ### Model
 No simulation rules change; net trade is derived from world-market clearing:
-- **Ten traded goods** clear on the world market (`food`, `energy`, `raw_materials`, `chips`, `compute`, `clothing`, `household_goods`, `luxury_goods`, `machines`, `robot_bodies`). Local goods (`services`, `health_care`, `housing`, `construction_points`) are not traded.
+- **Nine traded goods** clear on the world market (`food`, `raw_materials`, `chips`, `compute`, `clothing`, `household_goods`, `luxury_goods`, `machines`, `robot_bodies`). Eight physical goods incur freight charges. Compute is a global digital service with no freight charge. Electricity (`energy`) clears within each region because grids are regional. Local goods (`services`, `health_care`, `housing`, `construction_points`) are not traded.
 - **Net trade per good** = what a region sells to the world market minus what it buys from it (positive = exports, negative = imports), valued at world prices (imports also show the import surcharge). Because the world market is a single pool, only net trade per good is represented.
 
 ### Indicators / API / dashboard
